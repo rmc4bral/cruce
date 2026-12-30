@@ -1,0 +1,12 @@
+{
+  "name": "cruce",
+  "version": "11.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node construir.mjs",
+    "test": "node pruebas.mjs"
+  },
+  "dependencies": { "react": "19.2.0", "react-dom": "19.2.0" },
+  "devDependencies": { "esbuild": "0.25.10", "jsdom": "26.1.0" }
+}
