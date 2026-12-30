@@ -33,7 +33,7 @@ label span{display:grid;place-items:center;width:16px;height:16px;background:whi
 label svg{width:14px;height:14px}
 input:checked+span{background:var(--ink);border-color:var(--ink);color:white}
 input:focus-visible+span{outline:2px solid var(--red)}
-.sheet{background:white;display:grid;grid-template-columns:1fr 26%;border:1px solid var(--rule)}
+.sheet{background:white;display:grid;grid-template-columns:minmax(0,1fr) 220px 218px;min-height:300px;border:1px solid var(--rule)}
 .data{padding:23px 30px;min-width:0}
 .tag{border-left:4px solid var(--red);padding-left:9px;color:var(--ink)}
 a,.ref{display:inline-flex;color:#13567b;text-decoration:underline;text-underline-offset:3px;font-size:14px;font-weight:600;gap:3px}
@@ -127,18 +127,20 @@ h2{font-weight:400}h2 b{font-weight:700}
 .fit .back{display:block;margin-top:12px}
 .start button.exampleModel{padding:9px 0;border:0}
 @media(max-width:540px){.modelGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.machineRow button{gap:3px}.machineRow b{width:100%}}
-.photo{align-content:center;justify-items:center;gap:12px;padding:18px}
-.photo .shot{display:block;width:100%;cursor:zoom-in}
-.photo .shot img{height:210px;max-width:100%;margin:auto}
-.photo .mark{height:40px;max-width:120px}
-.photo>span{font-size:26px}
-.photo small{font-size:13px;line-height:1.35;color:#526370;text-align:center;overflow-wrap:anywhere}
+/* La foto ocupa siempre el mismo lugar: la ficha no cambia de tamaño al cargarla. */
+.photo{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:18px 16px;min-width:0}
+.photo .shot{height:180px}
+.photo .shot button{display:block;width:100%;height:100%;cursor:zoom-in}
+.photo img{display:block;width:100%;height:100%;object-fit:contain}
+.photo small{height:36px;font-size:13px;line-height:18px;color:#526370;text-align:center;overflow:hidden;overflow-wrap:anywhere}
 dialog{border:0;padding:0;background:white;color:var(--ink);max-width:min(620px,calc(100vw - 32px));width:100%}
 dialog::backdrop{background:#101f2bcc}
 dialog>div{padding:20px}
-.brand dialog img{width:100%;max-width:none;height:min(62vh,560px)}
+.photo dialog img{height:min(62vh,560px)}
 dialog .line{margin-top:14px;flex-wrap:wrap}
 .others{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin:4px 0 8px}
 .others span{font-size:13px;color:#526370}
-@media(max-width:760px){.photo .shot img{height:150px}}
-@media(max-width:560px){.brand.photo{width:25%;gap:4px;padding:0}.photo .shot img{height:104px}.photo .mark{height:22px}.photo small{font-size:10px;line-height:1.25}.sheet:has(.photo) .data{min-height:235px}.sheet:has(.photo) .productName{width:70%}.sheet:has(.photo) .metrics{margin-right:29%}}
+@media(max-width:1000px){.sheet{grid-template-columns:minmax(0,1fr) 190px 150px}.brand{padding:18px}}
+@media(max-width:760px){.sheet{grid-template-columns:minmax(0,1fr) 160px 120px}.photo{padding:14px 8px}.photo .shot{height:150px}.photo small{height:54px}}
+/* Celular: datos arriba; foto y logo abajo, en una franja de alto fijo. */
+@media(max-width:560px){.sheet{display:grid;grid-template-columns:3fr 2fr;grid-template-rows:auto 196px}.data{grid-column:1/-1;position:relative}.photo{padding:10px 12px;border-top:1px solid var(--rule)}.photo .shot{height:128px}.photo small{height:36px}.brand{position:static;width:auto;padding:16px;border-top:1px solid var(--rule);border-left:1px solid var(--rule)}.brand img{height:64px}.productName{width:100%}.productName h2{max-width:calc(100% - 40px)}}

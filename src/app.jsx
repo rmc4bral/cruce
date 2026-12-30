@@ -34,22 +34,21 @@ function buscarFoto(r){
  }
  return encontradas.get(r)
 }
+// Dos columnas fijas: la foto y el logo. El lugar de la foto existe siempre, cargue o no.
 function Brand({r}){
  const brand=r[0],logo=marks[brand.toUpperCase()]
- const [foto,poner]=state(null),dialogo=React.useRef(null)
- React.useEffect(()=>{let vivo=true;poner(null);buscarFoto(r).then(f=>vivo&&poner(f));return ()=>{vivo=false}},[r])
- const marca=logo?<img className="mark" alt={'Logo de '+brand} src={'brands/'+logo}/>:<span aria-hidden="true">{brand.split(/[ -]/).map(x=>x[0]).join('').slice(0,3)}</span>
- if(!foto)return <div className="brand">{marca}</div>
- const ajena=foto.de!==r,pie=ajena?'Foto del equivalente '+title(foto.de):'Foto de '+brand
- return <div className="brand photo">
- <button type="button" className="shot" title="Ampliar foto" aria-label={'Ampliar foto de '+title(foto.de)} onClick={()=>dialogo.current.showModal()}><img referrerPolicy="no-referrer" alt={title(foto.de)} src={foto.src}/></button>
- {ajena&&<small>{pie}</small>}
- {marca}
- <dialog ref={dialogo} onClick={e=>e.target===e.currentTarget&&e.currentTarget.close()}><div>
+ const [foto,poner]=state(undefined),dialogo=React.useRef(null)
+ React.useEffect(()=>{let vivo=true;poner(undefined);buscarFoto(r).then(f=>vivo&&poner(f));return ()=>{vivo=false}},[r])
+ const pie=foto&&(foto.de!==r?'Foto del equivalente '+title(foto.de):'Foto de '+brand)
+ return <><div className="photo">
+ <div className="shot">{foto&&<button type="button" title="Ampliar foto" aria-label={'Ampliar foto de '+title(foto.de)} onClick={()=>dialogo.current.showModal()}><img referrerPolicy="no-referrer" alt={title(foto.de)} src={foto.src}/></button>}</div>
+ <small>{foto?foto.de!==r&&pie:foto===null&&'Sin foto publicada'}</small>
+ {foto&&<dialog ref={dialogo} onClick={e=>e.target===e.currentTarget&&e.currentTarget.close()}><div>
  <img referrerPolicy="no-referrer" loading="lazy" alt={title(foto.de)} src={foto.src}/>
  <div className="line"><Link url={foto.de[3]}>{pie}</Link><button type="button" className="ref" onClick={()=>dialogo.current.close()}>Cerrar</button></div>
- </div></dialog>
+ </div></dialog>}
  </div>
+ <div className="brand">{logo?<img alt={'Logo de '+brand} src={'brands/'+logo}/>:<span aria-hidden="true">{brand.split(/[ -]/).map(x=>x[0]).join('').slice(0,3)}</span>}</div></>
 }
 function Link({url,children}){return <a href={url} target="_blank" rel="noreferrer">{children}<Icon name="link"/></a>}
 function Results({rows,go}){
