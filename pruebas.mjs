@@ -89,3 +89,6 @@ console.log('Conjuntos y fotos en orden',conjuntos)
 for(const q of ['AGCO V836339371','V836339371','836339371'])for(const c of ['P945x','FCD-0796','P556287','FF4052A'])assert(info(byCode(q)).choices.some(x=>x[1].replace(/\s/g,'')===c),q+' '+c)
 for(const [q,c] of [['3405418M2','FF167A'],['3405418M2','FCD-0296'],['3757038M2','LF16028'],['X220184','V837079718']])assert(info(byCode(q)).choices.some(x=>x[1]===c),q+' '+c)
 console.log('Códigos originales unificados')
+// Medidas oficiales de AGCO
+{const r=byCode('AGCO V836339371');assert.deepEqual(r[2],[110,84]);for(const c of ['P945x','FCD-0796']){const s=compatibility(r,info(r).choices.find(x=>x[1].replace(/\s/g,'')===c));assert(s.percent>0&&s.different===0,c+' '+JSON.stringify(s))}}
+console.log('Medidas de AGCO en orden')
