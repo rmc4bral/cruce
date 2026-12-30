@@ -84,3 +84,8 @@ for(const [r,s] of sets){assert(s.parts.includes(r)&&s.parts[0]!==s.parts[1]&&/^
 const foto=(q,n)=>assert(propias(byCode(q)).some(u=>u.includes(n)),q+' '+propias(byCode(q)))
 foto('C27-1340','/C_27_1340?');foto('W950/26','/W_950.26-1?');foto('WK8102','/WK_8102-1?');foto('C 17225/3','/C_17_225.3?');foto('XA9651','/XA9651500x500.jpg')
 console.log('Conjuntos y fotos en orden',conjuntos)
+
+// Un mismo código original con «V» o ceros adelante comparte sus reemplazos
+for(const q of ['AGCO V836339371','V836339371','836339371'])for(const c of ['P945x','FCD-0796','P556287','FF4052A'])assert(info(byCode(q)).choices.some(x=>x[1].replace(/\s/g,'')===c),q+' '+c)
+for(const [q,c] of [['3405418M2','FF167A'],['3405418M2','FCD-0296'],['3757038M2','LF16028'],['X220184','V837079718']])assert(info(byCode(q)).choices.some(x=>x[1]===c),q+' '+c)
+console.log('Códigos originales unificados')

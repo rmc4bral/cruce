@@ -60,9 +60,18 @@ for (const r of db) for (const x of info(r).choices) {
 const compatibles = (a, b) => !a.tipo || !b.tipo || a.tipo === b.tipo
 
 // --- Cruces por código en común ---------------------------------------------------------------
+// El mismo repuesto aparece con «V» o con ceros adelante según el catálogo: V836339371 = 836339371.
+const claveOriginal = n => {
+  if (n.alt) return null
+  const grupo = GRUPO[n.marca] || n.marca
+  let c = norm(n.codigo)
+  if (grupo === 'agco') c = c.replace(/^V(?=\d{7,}$)/, '')
+  c = c.replace(/^0+/, '')
+  return c.length >= 6 ? grupo + '|' + c : null
+}
 const alias = new Map()
-for (const n of nodos) if (GRUPO[n.marca] && norm(n.codigo).length >= 6) { const k = GRUPO[n.marca] + norm(n.codigo); alias.has(k) ? alias.get(k).push(n) : alias.set(k, [n]) }
-const hermanos = n => (GRUPO[n.marca] && alias.get(GRUPO[n.marca] + norm(n.codigo))) || [n]
+for (const n of nodos) { const k = claveOriginal(n); if (k) alias.has(k) ? alias.get(k).push(n) : alias.set(k, [n]) }
+const hermanos = n => alias.get(claveOriginal(n)) || [n]
 const vecinos = n => { const s = new Map(); for (const h of hermanos(n)) for (const v of h.vec.keys()) if (v !== n && !s.has(v)) s.set(v, h); return s }
 let indirectos = 0, descartados = 0
 for (const a of nodos) {

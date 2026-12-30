@@ -46,6 +46,7 @@ deereSet('aire',['RE564863','F071151'],platform,series7,['7R','7RFT4'])
 for(let [size,...codes] of [['6,8','DZ115391','DZ115392'],['9','RE539465','DZ112918']]){
  deereSet('combustible',codes,platform+' · Motor '+size+' L',series7,['7R','7RFT4','7R'+norm(size)+'L','7RFT4'+norm(size)+'L'])
 }
+import agregados from './agregados.json' with {type:'json'}
 import mannData from './mann.json' with {type:'json'}
 export const details=new Map(),market=new Map(),cross=new Map()
 const [codes,sheets]=mannData
@@ -221,6 +222,8 @@ for(const [row,set] of assemblies){
  if(row[0]!==jd)continue
  for(const m of set.aliases)if(!['5020','7R','7RFT4'].includes(m)&&!m.startsWith('7R'))linkModel(row,m,set.url)
 }
+// Cruces sueltos verificados en la web: [original, código, marca, reemplazo, tipo, fuente]
+for(const [a,ca,b,cb,kind,url] of agregados)relate(register(a,ca,[],url,kind),register(b,cb,[],url,kind),url,'Cruce de distribuidor')
 export const modelKey=q=>norm(q.normalize('NFD')).replace(/^(?:TRACTOR|COSECHADORA|PULVERIZADORA|MAQUINA|MODELO|JOHNDEERE|JD)+/,'')
 export function machineFor(q){
  const key=modelKey(q)
