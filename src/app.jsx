@@ -1,6 +1,6 @@
 import React,{useState as state} from 'react'
 import {createRoot} from 'react-dom/client'
-import {cercano} from '../motor.mjs'
+import {cercano,comparar,medidas} from '../motor.mjs'
 import {propias} from '../fuentes/fotos.js'
 import {compatibility} from './compatibility.js'
 import {machineFor,modelKey,fitments,suggestions,attributes,archived,imported,fleetIndex,market,cross,details,assemblies,db,brands,info,matches,source,original,fuel,clean,historical} from '../fuentes/completo.js'
@@ -15,7 +15,8 @@ const marks={LANSS:'lanss.png','MANN-FILTER':'mann.svg',WEGA:'wega.png',AGCO:'ag
 const encontradas=new Map()
 function buscarFoto(r){
  if(!encontradas.has(r)){
-  const parecidos=info(r).choices.filter(x=>!archived.has(x)&&propias(x).length&&!compatibility(r,x).different).sort((a,b)=>(a[0]!=='MANN-FILTER')-(b[0]!=='MANN-FILTER')).slice(0,4)
+  const m=x=>medidas(attributes.get(x),x[2])
+  const parecidos=info(r).choices.filter(x=>propias(x).length&&comparar(m(r),m(x)).nivel>0).sort((a,b)=>(a[0]!=='MANN-FILTER')-(b[0]!=='MANN-FILTER')).slice(0,6)
   const opciones=[r,...parecidos].flatMap(x=>propias(x).map(src=>({src,de:x})))
   encontradas.set(r,(async()=>{
    for(const o of opciones){

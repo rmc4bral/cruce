@@ -34,6 +34,12 @@ No editar `docs/` a mano: se regenera en cada compilación.
 
 Dos medidas se toman como iguales con hasta 3 mm o 2 % de diferencia, por el redondeo entre catálogos.
 
+## Conjuntos y fotos
+
+`fuentes/conjuntos.js` arma los pares primario y secundario a partir de fichas de MANN-FILTER, kits de Filtroni, los códigos terminados en S de WEGA y los modelos en común de John Deere, y los traslada a las marcas equivalentes.
+
+`fuentes/fotos.js` deduce la dirección de la foto en el sitio del fabricante. Las fotos no se guardan en el repositorio. Si una marca no la ofrece, se muestra la de un equivalente, aclarado al pie.
+
 ## Aviso
 
-Los datos provienen de catálogos y distribuidores enlazados en cada ficha. Las marcas y logos pertenecen a sus dueños; Cruce no está afiliado a ellos. Confirmar siempre la aplicación con el fabricante antes de instalar.
+Los datos provienen de catálogos y distribuidores enlazados en cada ficha. Las marcas, logos y fotos pertenecen a sus dueños; Cruce no está afiliado a ellos. Confirmar siempre la aplicación con el fabricante antes de instalar.
