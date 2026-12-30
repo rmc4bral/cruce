@@ -1,5 +1,5 @@
 import {attributes,details,info,assemblies,archived,cross} from '../fuentes/completo.js'
-import {cercano,tolera,rosca,comparar,medidas,REVISAR} from '../motor.mjs'
+import {cercano,tolera,rosca,comparar,medidas,juntaPosible,REVISAR} from '../motor.mjs'
 
 // Hosts de los fabricantes: sirven para avisar cuándo un dato viene de terceros.
 const hosts={'MANN-FILTER':'mann-filter.com',Fleetguard:'fleetguard.com',WEGA:'wega.com.ar',Filtroni:'filtroni.com',Donaldson:'donaldson.com','John Deere':'deere.com.ar',AGCO:'parts.agcocorp.com'}
@@ -30,7 +30,8 @@ function fields(r){
  }
  if(data.Junta){
   const vals=data.Junta.replace(/mm/gi,'').split(/[xX×]/).map(v=>Number(v.trim().replace(',','.')))
-  if(vals.length===2&&vals.every(x=>x>0)){
+  if(vals.length===2&&vals.every(x=>x>0)&&!juntaPosible([Math.min(...vals),Math.max(...vals)],rosca(data.Rosca||raw?.Rosca)))delete data.Junta
+  else if(vals.length===2&&vals.every(x=>x>0)){
    data['Ø int. junta']=String(Math.min(...vals));data['Ø ext. junta']=String(Math.max(...vals))
   }
  }
@@ -49,6 +50,7 @@ function value(k,s){
 // Los catálogos redondean distinto: 3 mm o 2 % cuentan como la misma medida.
 function igual(k,a,b){
  if(a===b)return true
+ if(/junta/.test(k))return tolera(+a,+b,4,.04)
  if(isMeasure.test(k))return cercano(+a,+b)
  return /^Rosca/.test(k)&&rosca(a)!=null&&rosca(a)===rosca(b)
 }

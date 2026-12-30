@@ -22,6 +22,13 @@ function buscarFoto(r){
    for(const o of opciones){
     if(await new Promise(ok=>{const i=new Image();i.referrerPolicy='no-referrer';i.onload=()=>ok(i.naturalWidth>40);i.onerror=()=>ok(false);i.src=o.src}))return o
    }
+   // Filtroni no siempre nombra la foto igual: se consulta su ficha pública.
+   for(const x of [r,...parecidos].filter(x=>x[0]==='Filtroni').slice(0,2)){
+    try{
+     const src=(await (await fetch(x[3]+'.json')).json()).product.images[0]?.src
+     if(src&&!/logo/i.test(src))return {src,de:x}
+    }catch{}
+   }
    return null
   })())
  }

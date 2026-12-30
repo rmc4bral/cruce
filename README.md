@@ -38,7 +38,7 @@ Dos medidas se toman como iguales con hasta 3 mm o 2 % de diferencia, por el red
 
 `src/compatibility.js` compara las medidas que publican las dos marcas. Una diferencia leve resta poco; una rosca, junta o etapa distinta deja el valor en rojo. Si el original no publica medidas, se usa como referencia otro de sus reemplazos publicados, nunca el que se está comparando.
 
-Las medidas leídas en fichas oficiales se cargan en `fuentes/medidas-oficiales.json`.
+`fuentes/filtroni-datos.js` reúne lo leído del catálogo público de Filtroni. Las medidas leídas en fichas oficiales se cargan en `fuentes/medidas-oficiales.json`.
 
 ## Conjuntos y fotos
 

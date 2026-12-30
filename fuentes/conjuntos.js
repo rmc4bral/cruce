@@ -1,10 +1,12 @@
 // Filtros que trabajan juntos (primario y secundario). Parte de pares publicados y los traslada a las marcas equivalentes.
 import {medidas,comparar} from '../motor.mjs'
+import {parejasFiltroni} from './filtroni-datos.js'
 import extra from './extra.json' with {type:'json'}
 
 // Pares leídos en la ficha del fabricante.
 const FICHAS=[
- ['MANN-FILTER','C 271340','CF 1651','https://www.mann-filter.com/ar-es/catalogo/resultados-de-busqueda/producto.html/c271340_mann-filter.html','Ficha MANN-FILTER']
+ ['MANN-FILTER','C 271340','CF 1651','https://www.mann-filter.com/ar-es/catalogo/resultados-de-busqueda/producto.html/c271340_mann-filter.html','Ficha MANN-FILTER'],
+ ...[['AF26242','AF26678'],['AF25997','AF26211'],['AF1802','AF4523'],['AF1768M','AF1767'],['AF975M','AF976']].map(([p,s])=>['Fleetguard',p,s,'https://www.fleetguard.com/product/'+s,'Ficha Fleetguard'])
 ]
 const norm=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,'')
 const ALTERNATIVAS=['MANN-FILTER','WEGA','Fleetguard','Donaldson','Filtroni','LANSS']
@@ -47,6 +49,14 @@ export function armarConjuntos({db,info,attributes,assemblies,fitments,archived}
    const s=hallados[j+1].filas.find(x=>x[0]===p[0]&&x!==p)
    if(s){usadas.add(p[0]);sumar(p,s,'Kit Filtroni '+kit,url)}
   }
+ }
+ for(const par of parejasFiltroni.trim().split(/\s+/)){
+  let [p,s]=par.split('+').map(c=>fila('Filtroni',c))
+  if(!p||!s)continue
+  const da=M(p).diam,db=M(s).diam
+  if(etapa(p)==='secundario'||etapa(s)==='primario'||da&&db&&db>da)[p,s]=[s,p]
+  else if(!(etapa(p)||etapa(s)||da&&db))continue // no se sabe cuál es cuál
+  sumar(p,s,'Indicado por Filtroni',p[3])
  }
  // WEGA identifica el secundario con el mismo código terminado en S.
  for(const s of aire)if(s[0]==='WEGA'&&/[/-]S$/.test(s[1])){

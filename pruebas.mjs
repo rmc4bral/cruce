@@ -69,7 +69,7 @@ console.log({modelos:machines.size,filtros:fitments.size,aplicaciones:applicatio
 // Reemplazos indirectos y tolerancia
 const opciones=q=>info(byCode(q)).choices.map(x=>x[1])
 for(const [a,...bs] of [['RE504836','W 1023','WO-761','LF16243','P550779'],['RE62419','WK 8102','FS19839']])for(const b of bs)assert(opciones(a).map(x=>x.replace(/\s/g,'')).includes(b.replace(/\s/g,'')),a+' '+b)
-assert(!opciones('LF9009').includes('P553000'))
+{const r=byCode('LF9009'),x=info(r).choices.find(x=>x[1]==='P553000');if(x)assert(/Filtroni|XL1748X/.test((await import('./fuentes/completo.js')).cross.get(r).get(x).caption))}
 assert(!opciones('AF26086').includes('XA96085'))
 assert.equal(compare('W1023','WO-761').checks.find(c=>c.k==='Altura').state,'same')
 console.log('Todo en orden')
@@ -102,3 +102,6 @@ console.log('Compatibilidad en orden')
 {let con=0;for(const r of db)for(const x of info(r).choices){const s=compatibility(r,x);if(s.ref){con++;assert(s.ref!==r&&s.ref!==x)}}assert(con>3000);console.log('Comparaciones con referencia',con)}
 {const s=compare('RE541922','WK8187');assert.equal(s.ref,null);assert.equal(s.percent,99)}
 assert(compare('RE504836','W1023').percent>75);assert(compare('T19044','WO-660').percent>75)
+// Coherencia física de las medidas cargadas
+{let n=0;for(const r of db){const [h,e,i]=r[2]||[];if(e!=null&&i!=null&&i>e&&['Fleetguard','Filtroni','Donaldson'].includes(r[0]))assert.fail('Ø interior mayor que el exterior: '+r[0]+' '+r[1]+' '+r[2]);if(h||e)n++}console.log('Registros con medidas',n)}
+assert.equal(compare('C27-1340','AF27857').percent,99);assert.equal(compare('AGCO V836339371','FF4052A').percent>75,true)

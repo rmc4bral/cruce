@@ -23,20 +23,28 @@ function junta(v) {
   return n.length === 2 && n.every(Boolean) ? [Math.min(...n), Math.max(...n)] : null
 }
 
+// La junta rodea a la rosca: si es más chica que ella, el catálogo tiene un error.
+export function juntaPosible(j, ro) {
+  if (!j || !ro) return true
+  const mm = ro[0] === 'M' ? +ro.slice(1).split('x')[0] : +ro.split('-')[0] * 25.4
+  return j[1] >= mm
+}
+
 // f: diccionario de atributos publicados; m: [alto, Ø exterior, Ø interior]
 export function medidas(f = {}, m = []) {
   const largo = numero(f.Largo), ancho = numero(f.Ancho)
   const diametros = [numero(f['Ø exterior']) ?? m[1], numero(f['Ø exterior B'])].filter(Boolean)
   const j = junta(f.Junta) || (numero(f['Ø int. junta']) && numero(f['Ø ext. junta']) ? [numero(f['Ø int. junta']), numero(f['Ø ext. junta'])] : null)
   const plano = largo && ancho
+  const ro = rosca(f.Rosca)
   return {
     alto: numero(f.Altura) ?? m[0] ?? null,
     diam: plano || !diametros.length ? null : Math.max(...diametros),
     inter: plano ? [] : [numero(f['Ø interior']) ?? m[2], numero(f['Ø interior C'])].filter(Boolean),
     largo: plano ? Math.max(largo, ancho) : null,
     ancho: plano ? Math.min(largo, ancho) : null,
-    rosca: rosca(f.Rosca),
-    junta: j,
+    rosca: ro,
+    junta: juntaPosible(j, ro) ? j : null,
     etapa: /secund/i.test(f.Etapa || '') ? 'secundario' : /primar/i.test(f.Etapa || '') ? 'primario' : null
   }
 }

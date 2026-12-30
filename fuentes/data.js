@@ -46,6 +46,7 @@ deereSet('aire',['RE564863','F071151'],platform,series7,['7R','7RFT4'])
 for(let [size,...codes] of [['6,8','DZ115391','DZ115392'],['9','RE539465','DZ112918']]){
  deereSet('combustible',codes,platform+' · Motor '+size+' L',series7,['7R','7RFT4','7R'+norm(size)+'L','7RFT4'+norm(size)+'L'])
 }
+import {medidasFiltroni,crucesFiltroni} from './filtroni-datos.js'
 import medidasOficiales from './medidas-oficiales.json' with {type:'json'}
 import agregados from './agregados.json' with {type:'json'}
 import mannData from './mann.json' with {type:'json'}
@@ -225,12 +226,39 @@ for(const [row,set] of assemblies){
 }
 // Cruces sueltos verificados en la web: [original, código, marca, reemplazo, tipo, fuente]
 for(const [a,ca,b,cb,kind,url] of agregados)relate(register(a,ca,[],url,kind),register(b,cb,[],url,kind),url,'Cruce de distribuidor')
+for(const linea of medidasFiltroni.trim().split('\n')){
+ const [codigo,l,e,i,a,p,...ro]=linea.split(' '),r=exact.get('Filtroni'+canonical(codigo));if(!r)continue
+ const f={...attributes.get(r)},poner=(k,v)=>{if(v&&v!=='_'&&!f[k])f[k]=v}
+ if(a&&a!=='_'){poner('Largo',l);poner('Ancho',a);poner('Altura',p)}else poner('Altura',l)
+ poner('Ø exterior',e);poner('Ø interior',i);poner('Rosca',ro.join(' '))
+ attributes.set(r,f)
+ if(!f.Largo)r[2]=['Altura','Ø exterior','Ø interior'].map((k,j)=>f[k]!=null?+f[k]:r[2][j]??null)
+}
+const marcaDe=c=>/^(P\d{6}|DBA|DBL)/.test(c)?'Donaldson':/^(AF|LF|FF|FS|HF)\d/.test(c)?'Fleetguard':'MANN-FILTER'
+for(const linea of crucesFiltroni.trim().split('\n')){
+ const [codigo,...otros]=linea.split(' '),r=exact.get('Filtroni'+canonical(codigo));if(!r)continue
+ for(const c of otros){
+  const marca=marcaDe(c)
+  let x=exact.get(marca+canonical(c))||db.find(y=>y[0]===marca&&norm(y[1])===norm(c))
+  if(!x&&marca==='MANN-FILTER')continue
+  x||=register(marca,c,[],r[3],families.get(r))
+  if(!cross.get(r)?.has(x))relate(r,x,r[3],'Cruce Filtroni')
+ }
+}
+// Filtroni publica solo la «longitud» de algunos paneles: es el largo, no el alto.
+for(const [r,m] of cross){
+ const f=attributes.get(r);if(r[0]!=='Filtroni'||!f?.Altura||f.Largo||f['Ø exterior'])continue
+ for(const x of m.keys()){
+  const g=attributes.get(x)||Object.fromEntries(details.get(x)?.[1]||[]),n=v=>parseFloat(String(v||'').replace(',','.'))
+  if(n(g.Largo)&&n(g.Ancho)&&Math.abs(n(g.Largo)-n(f.Altura))<=.03*n(g.Largo)){attributes.set(r,{Largo:f.Altura,...Object.fromEntries(Object.entries(f).filter(([k])=>k!=='Altura'))});r[2]=[];break}
+ }
+}
 // Medidas leídas en la ficha oficial: [marca, código, [alto, Ø exterior, Ø interior], ficha].
 // En John Deere, el largo se omite si no concuerda con el envase: a veces no es el largo total.
-for(const [marca,codigo,m,url] of medidasOficiales){
+for(const [marca,codigo,m,url,mas] of medidasOficiales){
  const r=db.find(x=>x[0]===marca&&canonical(x[1])===canonical(codigo));if(!r)throw new Error('Sin registro: '+codigo)
  r[2]=m;if(url)r[3]=url
- attributes.set(r,Object.fromEntries(['Altura','Ø exterior','Ø interior'].map((k,i)=>[k,m[i]]).filter(x=>x[1]!=null).map(([k,v])=>[k,String(v)])))
+ attributes.set(r,Object.fromEntries(['Altura','Ø exterior','Ø interior'].map((k,i)=>[k,m[i]]).filter(x=>x[1]!=null).map(([k,v])=>[k,String(v)]).concat(Object.entries(mas||{}))))
  archived.delete(r)
 }
 export const modelKey=q=>norm(q.normalize('NFD')).replace(/^(?:TRACTOR|COSECHADORA|PULVERIZADORA|MAQUINA|MODELO|JOHNDEERE|JD)+/,'')
