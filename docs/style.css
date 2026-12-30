@@ -151,3 +151,13 @@ dialog .line{margin-top:14px;flex-wrap:wrap}
 @media(max-width:760px){.sheet{grid-template-columns:minmax(0,1fr) 150px 150px}.brand{padding:12px 8px}.brand .head{flex-direction:column;align-items:center;gap:0;height:36px;line-height:18px}.brand .caption{height:54px}.brand small{font-size:12px}}
 /* Celular: datos arriba; el filtro buscado y su mejor equivalencia abajo, en una franja de alto fijo. */
 @media(max-width:560px){.sheet{grid-template-columns:1fr 1fr;grid-template-rows:auto 328px}.data{grid-column:1/-1;position:relative}.brand{border-top:1px solid var(--rule)}.brand:not(.best){border-left:0}.productName{width:100%}.productName h2{max-width:calc(100% - 40px)}}
+
+/* Fila del filtro destacado arriba: verde o amarillo según su porcentaje; gris si no hay medidas que lo respalden. */
+.scroll>table>tbody>tr.top>td{background:#edf0f2;font-weight:600}
+.scroll>table>tbody>tr.top>td:first-child{box-shadow:inset 5px 0 0 #7b8b97}
+.scroll>table>tbody>tr.top.verde>td{background:#e4f3ea}
+.scroll>table>tbody>tr.top.verde>td:first-child{box-shadow:inset 5px 0 0 #1b7f4b}
+.scroll>table>tbody>tr.top.amarillo>td{background:#fbf3d6}
+.scroll>table>tbody>tr.top.amarillo>td:first-child{box-shadow:inset 5px 0 0 #a98000}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:650px){.scroll>table>tbody>tr.top:not(.expanded)>td:first-child{padding-left:11px}}
