@@ -1,2 +1,11 @@
-<!doctype html><meta charset=utf-8><title>Lectura</title><pre id=o>leyendo</pre><script>
-(async()=>{try{const r=await fetch('https://filtroni.com/products.json?limit=5&page=1');const j=await r.json();o.textContent='LISTO '+r.status+' '+j.products.length+' '+JSON.stringify(j.products[0]).slice(0,1500)}catch(e){o.textContent='LISTO error '+e}})()</script>
+<!doctype html><meta charset=utf-8><title>Lectura</title><pre id=o style="white-space:pre-wrap">leyendo</pre><script>
+const v=s=>{s=(s||'').replace(/mm/gi,'').trim();return /^[\d.]+$/.test(s)?+s:''}
+function ficha(p){
+ const li=new DOMParser().parseFromString(p.body_html||'','text/html').body.textContent.split('\n').map(x=>x.trim()).filter(Boolean)
+ const g=re=>{const x=li.find(l=>re.test(l));return x?x.replace(re,'').trim():''},cod=s=>s.replace(/^[-–]$/,'')
+ const i=p.images[0]?.src||''
+ return [p.variants[0]?.sku||p.title.split(' ')[0],v(g(/^(Longitud|Largo|Altura)\s*:?/i)),v(g(/^D\.?E\.?(\(1\))?\s*:/i)),v(g(/^D\.?E\.?\(2\)\s*:/i)),v(g(/^D\.?I\.?(\(1\))?\s*:/i)),v(g(/^D\.?I\.?\(2\)\s*:/i)),v(g(/^Ancho\s*:/i)),v(g(/^Profundidad\s*:/i)),cod(g(/^Rosca\s*:?/i)),cod(g(/^Donaldson\b/i)),cod(g(/^Fleetguard\b/i)),cod(g(/^Mann( Filter)?\b/i)),(g(/^Notas\s*:/i).match(/(Primario|Secundario)\s+(\w+)/i)||[])[2]||'',/logo/i.test(i)?'':i.split('/files/')[1]?.split('?')[0]||i.split('/5199/')[1]?.split('?')[0]||'']
+}
+(async()=>{try{let t=[],n=1;for(;;n++){const r=await fetch('https://filtroni.com/products.json?limit=250&page='+n);const j=await r.json();if(!j.products.length)break;t.push(...j.products.map(ficha));await new Promise(k=>setTimeout(k,700))}
+ window.T=t;const c=k=>t.filter(x=>x[k]!=='').length
+ o.textContent='LISTO '+t.length+' largo '+c(1)+' de '+c(2)+' di '+c(4)+' ancho '+c(6)+' prof '+c(7)+' rosca '+c(8)+' don '+c(9)+' flt '+c(10)+' mann '+c(11)+' pareja '+c(12)+' foto '+c(13)+' bytes '+t.map(x=>x.join('|')).join('\n').length+'\n'+t.filter((_,i)=>i%90==0).map(x=>x.join('|')).join('\n')}catch(e){o.textContent='LISTO error '+e}})()</script>
