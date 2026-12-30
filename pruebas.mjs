@@ -73,3 +73,14 @@ assert(!opciones('LF9009').includes('P553000'))
 assert(!opciones('AF26086').includes('XA96085'))
 assert.equal(compare('W1023','WO-761').checks.find(c=>c.k==='Altura').state,'same')
 console.log('Todo en orden')
+// Conjuntos y fotos
+import {assemblies as sets,conjuntos} from './fuentes/completo.js'
+import {propias} from './fuentes/fotos.js'
+const par=q=>sets.get(byCode(q)).parts.map(x=>x[1].replace(/\s/g,''))
+assert.deepEqual(par('MANN C27-1340'),['C271340','CF1651']);assert.deepEqual(par('CF 1651'),['C271340','CF1651'])
+assert.deepEqual(par('WAP-181'),['WAP-181','WAP-181-S']);assert.deepEqual(par('AF27857'),['AF27857','AF26678'])
+assert(conjuntos.filtros>1400)
+for(const [r,s] of sets){assert(s.parts.includes(r)&&s.parts[0]!==s.parts[1]&&/^https:/.test(s.url));assert.equal(s.stage,s.parts[0]===r?'Primario':'Secundario')}
+const foto=(q,n)=>assert(propias(byCode(q)).some(u=>u.includes(n)),q+' '+propias(byCode(q)))
+foto('C27-1340','/C_27_1340?');foto('W950/26','/W_950.26-1?');foto('WK8102','/WK_8102-1?');foto('C 17225/3','/C_17_225.3?');foto('XA9651','/XA9651500x500.jpg')
+console.log('Conjuntos y fotos en orden',conjuntos)

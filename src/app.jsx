@@ -1,6 +1,7 @@
 import React,{useState as state} from 'react'
 import {createRoot} from 'react-dom/client'
 import {cercano} from '../motor.mjs'
+import {propias} from '../fuentes/fotos.js'
 import {compatibility} from './compatibility.js'
 import {machineFor,modelKey,fitments,suggestions,attributes,archived,imported,fleetIndex,market,cross,details,assemblies,db,brands,info,matches,source,original,fuel,clean,historical} from '../fuentes/completo.js'
 const fmt=n=>n==null?'—':n.toLocaleString('es-AR'), title=r=>r[0]+' '+r[1]
@@ -10,9 +11,37 @@ function Icon({name}){
 const d={copy:'M9 9H21V21H9ZM6 15H3V3H15V6',find:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',book:'M3 3h7l2 2 2-2h7v17h-7l-2 1-2-1H3zM12 5v16',clock:'M3 10a9 9 0 1 1 1 6M3 4v6h6M12 7v6l4 2',clear:'M5 5l14 14M19 5L5 19',link:'M5 19 19 5M6 5h13v13',arrow:'M3 12h18m-7-7 7 7-7 7',check:'M4 12l5 5L20 6'}
 return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true"><path d={d[name]}/></svg>}
 const marks={LANSS:'lanss.png','MANN-FILTER':'mann.svg',WEGA:'wega.png',AGCO:'agco.png',DONALDSON:'donaldson.png',FILTRONI:'filtroni.png',FLEETGUARD:'fleetguard.png',CUMMINS:'cummins.svg','JOHN DEERE':'deere.svg'}
-function Brand({brand}){
- const logo=marks[brand.toUpperCase()]
- return <div className="brand">{logo?<img alt={'Logo de '+brand} src={'brands/'+logo}/>:<span aria-hidden="true">{brand.split(/[ -]/).map(x=>x[0]).join('').slice(0,3)}</span>}</div>
+// Busca la foto propia y, si el fabricante no la publica, la de un equivalente.
+const encontradas=new Map()
+function buscarFoto(r){
+ if(!encontradas.has(r)){
+  const parecidos=info(r).choices.filter(x=>!archived.has(x)&&propias(x).length&&!compatibility(r,x).different).sort((a,b)=>(a[0]!=='MANN-FILTER')-(b[0]!=='MANN-FILTER')).slice(0,4)
+  const opciones=[r,...parecidos].flatMap(x=>propias(x).map(src=>({src,de:x})))
+  encontradas.set(r,(async()=>{
+   for(const o of opciones){
+    if(await new Promise(ok=>{const i=new Image();i.referrerPolicy='no-referrer';i.onload=()=>ok(i.naturalWidth>40);i.onerror=()=>ok(false);i.src=o.src}))return o
+   }
+   return null
+  })())
+ }
+ return encontradas.get(r)
+}
+function Brand({r}){
+ const brand=r[0],logo=marks[brand.toUpperCase()]
+ const [foto,poner]=state(null),dialogo=React.useRef(null)
+ React.useEffect(()=>{let vivo=true;poner(null);buscarFoto(r).then(f=>vivo&&poner(f));return ()=>{vivo=false}},[r])
+ const marca=logo?<img className="mark" alt={'Logo de '+brand} src={'brands/'+logo}/>:<span aria-hidden="true">{brand.split(/[ -]/).map(x=>x[0]).join('').slice(0,3)}</span>
+ if(!foto)return <div className="brand">{marca}</div>
+ const ajena=foto.de!==r,pie=ajena?'Foto del equivalente '+title(foto.de):'Foto de '+brand
+ return <div className="brand photo">
+ <button type="button" className="shot" title="Ampliar foto" aria-label={'Ampliar foto de '+title(foto.de)} onClick={()=>dialogo.current.showModal()}><img referrerPolicy="no-referrer" alt={title(foto.de)} src={foto.src}/></button>
+ {ajena&&<small>{pie}</small>}
+ {marca}
+ <dialog ref={dialogo} onClick={e=>e.target===e.currentTarget&&e.currentTarget.close()}><div>
+ <img referrerPolicy="no-referrer" loading="lazy" alt={title(foto.de)} src={foto.src}/>
+ <div className="line"><Link url={foto.de[3]}>{pie}</Link><button type="button" className="ref" onClick={()=>dialogo.current.close()}>Cerrar</button></div>
+ </div></dialog>
+ </div>
 }
 function Link({url,children}){return <a href={url} target="_blank" rel="noreferrer">{children}<Icon name="link"/></a>}
 function Results({rows,go}){
@@ -68,7 +97,8 @@ function MachinePage({machine,go}){
 
 function SetPanel({r,go,selected}){
  const set=assemblies.get(r)
- if(!set||selected&&!set.aliases.includes(modelKey(selected.model)))return null
+ if(!set||!set.nuevo&&selected&&!set.aliases.includes(modelKey(selected.model)))return null
+ const otro=set.parts.find(p=>p!==r),reemplazos=otro?info(otro).choices.filter(x=>x!==r&&brands.includes(x[0])&&!compatibility(otro,x).different).sort((a,b)=>brands.indexOf(a[0])-brands.indexOf(b[0])):[]
  return <section className="assembly">
  <div className="line"><h3>Conjunto de {info(r).kind}</h3><Link url={set.url}>Ver conjunto</Link></div>
  <p>{set.application}</p>
@@ -77,6 +107,7 @@ function SetPanel({r,go,selected}){
  <span>{j?'Secundario':'Primario'}</span>
  {part===r?<strong>{title(part)}</strong>:<button className="ref" onClick={()=>go(part)}>{title(part)} <Icon name="arrow"/></button>}
  </div>)}</div>
+ {reemplazos.length>0&&<div className="others"><span>{set.parts[0]===r?'Secundario':'Primario'} en otras marcas</span>{reemplazos.slice(0,10).map(x=><button key={title(x)} className="ref" onClick={()=>go(x)}>{title(x)}</button>)}</div>}
  <p>Se usan juntos y cumplen funciones distintas.{info(r).kind==='combustible'?' Confirmá el motor y el número de serie.':''}{set.aliases.includes('7R')&&set.parts.some(p=>info(p).kind==='combustible')&&' El separador de agua AT365869 es adicional si el equipo lo incluye.'}</p>
  </section>
 }
@@ -84,7 +115,7 @@ function Specs({r,specs,oilFamily}){
  const items=specs.filter(([,v])=>v!=null).map(([k,v])=>[k,fmt(v)+' mm'])
  items.push(...(details.get(r)?.[1]||[]))
  const stage=assemblies.get(r)?.stage
- if(stage&&r[0]!=='John Deere')items.push(['Etapa',stage])
+ if(stage&&r[0]!=='John Deere'&&!items.some(x=>x[0]==='Etapa'))items.push(['Etapa',stage])
  for(const part of (r[4]||'').split(' · ').filter(Boolean)){
   if(stage===part)continue
   const match=part.match(/^(Rosca|Junta|GTIN|Válvula) (.+)/)
@@ -127,7 +158,7 @@ return <>
 {r[0]==='MANN-FILTER'&&c==='WK 8102'&&<p>Aplicaciones John Deere en las series 5000, 5015, 5020, 6000, 6010, 6020, 7000 y 7020 Small Frame. Verificá modelo, motor y chasis.</p>}
 {market.has(r)&&!details.has(r)&&!d.length&&<p>Referencia indexada. Consultá las medidas en la ficha del fabricante.</p>}
 {r===fuel[0]&&<details><summary>Aplicaciones y referencias originales</summary><p>Citroën BX, JCB 900, Massey Ferguson 280, 390, 600, 8100 y 8200, New Holland 7000. Verificá la variante de motor.</p><Results rows={original} go={go}/></details>}
-</div><Brand brand={b}/></section>
+</div><Brand r={r}/></section>
 <Equipment r={r} go={go} selected={selected}/>
 <SetPanel r={r} go={go} selected={selected}/>
 <div className="line tablehead"><h3>Equivalencias <em>{rows.length}</em></h3><span>Medidas en mm</span></div>

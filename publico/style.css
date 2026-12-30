@@ -129,3 +129,18 @@ h2{font-weight:400}h2 b{font-weight:700}
 .fit .back{display:block;margin-top:12px}
 .start button.exampleModel{padding:9px 0;border:0}
 @media(max-width:540px){.modelGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.machineRow button{gap:3px}.machineRow b{width:100%}}
+.photo{align-content:center;justify-items:center;gap:12px;padding:18px}
+.photo .shot{display:block;width:100%;cursor:zoom-in}
+.photo .shot img{height:210px;max-width:100%;margin:auto}
+.photo .mark{height:40px;max-width:120px}
+.photo>span{font-size:26px}
+.photo small{font-size:13px;line-height:1.35;color:#526370;text-align:center;overflow-wrap:anywhere}
+dialog{border:0;padding:0;background:white;color:var(--ink);max-width:min(620px,calc(100vw - 32px));width:100%}
+dialog::backdrop{background:#101f2bcc}
+dialog>div{padding:20px}
+.brand dialog img{width:100%;max-width:none;height:min(62vh,560px)}
+dialog .line{margin-top:14px;flex-wrap:wrap}
+.others{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin:4px 0 8px}
+.others span{font-size:13px;color:#526370}
+@media(max-width:760px){.photo .shot img{height:150px}}
+@media(max-width:560px){.brand.photo{width:25%;gap:4px;padding:0}.photo .shot img{height:104px}.photo .mark{height:22px}.photo small{font-size:10px;line-height:1.25}.photo+*{clear:both}.sheet:has(.photo) .data{min-height:210px}.sheet:has(.photo) .productName{width:70%}}

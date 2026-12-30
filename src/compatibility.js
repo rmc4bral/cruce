@@ -20,7 +20,7 @@ function fields(r){
    if(v.startsWith('Sello '))data.Sello=v.slice(6)
   }
  }
- if(assemblies.has(r))data.Etapa=assemblies.get(r).stage
+ if(assemblies.has(r)&&!assemblies.get(r).nuevo)data.Etapa=assemblies.get(r).stage
  if(data.Rosca){
   // Separate the nominal diameter and pitch from the standard and fit.
   const t=data.Rosca.toUpperCase().replace(/["″]/g,'').replace('½',' 1/2').replace('¼',' 1/4').replace(',','.').replace('×','X').trim()

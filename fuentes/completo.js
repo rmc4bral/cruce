@@ -1,5 +1,6 @@
 // Suma a los cruces publicados los indirectos que calcula construir.mjs.
-import {db,cross,info} from './data.js'
+import {db,cross,info,attributes,assemblies,fitments,archived} from './data.js'
+import {armarConjuntos} from './conjuntos.js'
 import indirectos from './indirectos.json' with {type:'json'}
 const [urls,filas]=indirectos
 for(const [a,b,p,u] of filas){
@@ -8,4 +9,5 @@ for(const [a,b,p,u] of filas){
  if(!cross.has(r))cross.set(r,new Map())
  cross.get(r).set(x,{url:urls[u],caption:puente[1]===r[1]?'Mismo número en '+puente[0]:'Indirecto por '+puente[1]})
 }
+export const conjuntos=armarConjuntos({db,info,attributes,assemblies,fitments,archived})
 export * from './data.js'
