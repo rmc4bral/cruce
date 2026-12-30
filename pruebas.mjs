@@ -19,13 +19,13 @@ for(let c of ['LF3000','AH19037','FF5052','FS1280']){
  for(let x of choices)assert(info(x).choices.includes(r))
  console.log(c,choices.map(x=>x[1]))
 }
-import {compatibility} from './src/compatibility.js'
+import {compatibility,tono} from './src/compatibility.js'
 const byCode=q=>matches(q)[0]
 const compare=(a,b)=>compatibility(byCode(a),byCode(b))
 const air=compare('AF26086','XA96086')
 assert(air.same>=4)
 assert(air.percent>=50)
-assert.equal(compare('W925','BL2126').percent,null)
+assert(compare('W925','WO-712').percent<25)
 assert(compare('W925','WO-712').different>=2)
 assert(compare('WK8102','FCD-0188').same>=2)
 const pairs=new Set(),scored=new Set()
@@ -35,10 +35,10 @@ for(const r of db)for(const x of info(r).choices){
  const s=compatibility(r,x)
  if(s.percent==null)continue
  scored.add(key)
- assert(s.comparable>=2&&!s.historical&&!s.unverified)
- assert(s.percent>=0&&s.percent<=100)
+ assert(s.comparable>=2&&s.sameKind)
+ assert(s.percent>=0&&s.percent<=99)
  assert.equal(s.percent,compatibility(x,r).percent)
- assert.equal(s.percent,Math.floor(100*s.same/s.total))
+ assert(s.percent<=Math.round(100*s.same/s.comparable))
 }
 console.log(pairs.size,'pares,',scored.size,'con porcentaje')
 import {fitments,machines,machineFor,suggestions} from './fuentes/completo.js'
@@ -92,3 +92,8 @@ console.log('Códigos originales unificados')
 // Medidas oficiales de AGCO
 {const r=byCode('AGCO V836339371');assert.deepEqual(r[2],[110,84]);for(const c of ['P945x','FCD-0796']){const s=compatibility(r,info(r).choices.find(x=>x[1].replace(/\s/g,'')===c));assert(s.percent>0&&s.different===0,c+' '+JSON.stringify(s))}}
 console.log('Medidas de AGCO en orden')
+
+// Columna Compatible: color según el porcentaje
+assert.deepEqual([null,0,24,25,50,51,75,76,99].map(tono),['','rojo','rojo','naranja','naranja','amarillo','amarillo','verde','verde'])
+{const r=byCode('AGCO V836339371');for(const c of ['P945x','FCD-0796','P556287'])assert.equal(compatibility(r,info(r).choices.find(x=>x[1].replace(/\s/g,'')===c)).percent,99,c)}
+console.log('Compatibilidad en orden')

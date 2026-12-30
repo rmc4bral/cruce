@@ -2,7 +2,7 @@ import React,{useState as state} from 'react'
 import {createRoot} from 'react-dom/client'
 import {cercano,comparar,medidas} from '../motor.mjs'
 import {propias} from '../fuentes/fotos.js'
-import {compatibility} from './compatibility.js'
+import {compatibility,tono} from './compatibility.js'
 import {machineFor,modelKey,fitments,suggestions,attributes,archived,imported,fleetIndex,market,cross,details,assemblies,db,brands,info,matches,source,original,fuel,clean,historical} from '../fuentes/completo.js'
 const fmt=n=>n==null?'—':n.toLocaleString('es-AR'), title=r=>r[0]+' '+r[1]
 const read=k=>{try{return JSON.parse(localStorage[k]||'[]')}catch{return []}}
@@ -127,11 +127,11 @@ function Specs({r,specs,oilFamily}){
  return <dl className="metrics">{items.map(([k,v],j)=><div key={j}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
 }
 function Comparison({r,x,score}){
- const {checks,same,different,historical,unverified,comparable,total}=score
+ const {checks,same,historical,unverified,comparable}=score
  const format=(v,k)=>v==null?'—':String(v).replace(/(\d)\.(\d)/g,'$1,$2')+(/^(Altura|Largo|Ancho|Ø )/.test(k)&&!String(v).includes('mm')?' mm':'')
  return <div className="audit">
- <b>{same} de {total} criterios coinciden · {different} con diferencias · {total-comparable} pendientes</b>
- <p>{historical?'Una ficha es histórica. Se excluye del cálculo hasta verificar su vigencia. ':unverified?'Hay datos de terceros. Solo se puntúan fichas del fabricante. ':''}{!score.sameKind?'Falta confirmar que sean del mismo tipo. ':comparable<2?'Se necesitan al menos dos datos comparables. ':''}Los campos pendientes quedan en el total. El porcentaje mide coincidencias documentadas y no garantiza el reemplazo.</p>
+ <b>{same} de {comparable} datos comparables coinciden</b>
+ <p>{historical?'Una ficha es de un catálogo anterior. ':unverified?'Hay medidas publicadas por distribuidores. ':''}{!score.sameKind?'Falta confirmar que sean del mismo tipo. ':comparable<2?'Se necesitan al menos dos datos comparables. ':''}Una rosca, junta o etapa distinta siempre deja el valor en rojo. El porcentaje no garantiza el reemplazo.</p>
  <table><thead><tr><th>Criterio</th><th>{title(r)}</th><th>{title(x)}</th><th>Resultado</th></tr></thead>
  <tbody>{checks.map(({k,a,b,state})=><tr key={k}><td>{k}</td><td>{format(a,k)}</td><td>{format(b,k)}</td><td className={state==='different'?'warn':state==='same'?'ok':''}>{{different:'Difiere',same:'Coincide',missing:'Sin confirmar'}[state]}</td></tr>)}</tbody></table>
  <p>Verificá el modelo, motor y número de serie. <Link url={r[3]}>{title(r)}</Link> · <Link url={x[3]}>{title(x)}</Link></p>
@@ -163,13 +163,13 @@ return <>
 <Equipment r={r} go={go} selected={selected}/>
 <SetPanel r={r} go={go} selected={selected}/>
 <div className="line tablehead"><h3>Equivalencias <em>{rows.length}</em></h3><span>Medidas en mm</span></div>
-{!!rows.length&&<p className="method">La columna <b>Compatible</b> muestra el porcentaje de criterios técnicos que coinciden sobre el total a verificar, incluidos los pendientes. No garantiza el reemplazo. Abrí el valor para ver el detalle. Sin datos suficientes figura «S/D».</p>}
+{!!rows.length&&<p className="method"><b>Compatible</b> indica cuánto coinciden las medidas que publican las dos marcas. Tocá el valor para ver el detalle. S/D: faltan medidas para comparar.</p>}
 {!!rows.length&&<div className="scroll"><table><thead><tr>{['Marca','Referencia','Compatible',h,'Ø exterior',...oil?[]:['Ø interior'],'Comparación','Fuente'].map(k=><th key={k}>{k}</th>)}</tr></thead>
 <tbody>{rows.map(x=>{
 let reason=cross.get(r)?.get(x)?.caption,[brand,code,m,url]=x,src=source(r,x,i),diff=m.some((v,j)=>v!=null&&d[j]!=null&&!cercano(v,d[j])),equal=!diff&&d.length===3&&m.length===3&&d.every((v,i)=>v!=null&&v===m[i]),delta=m[0]!=null&&d[0]!=null&&!cercano(m[0],d[0])?m[0]-d[0]:0
 const score=compatibility(r,x),open=expanded===x
 equal=equal&&!score.different&&score.percent!=null
-return <React.Fragment key={title(x)}><tr><td>{brand}</td><td><button className="ref" onClick={()=>go(x)}>{code}</button></td><td><button className={'rating '+(score.different?'warn':'')} aria-expanded={open} onClick={()=>expand(open?null:x)}>{score.percent==null?'S/D':score.percent+' %'} <span>{open?'−':'+'}</span></button><small>{score.different?'Hay diferencias':score.percent==null?'Ver datos':score.same+' de '+score.total+' criterios'}</small></td>{specs.map(([k],j)=><td key={k}>{fmt(m[j])}</td>)}<td className={diff?'warn':equal?'ok':''}>{diff?(delta?h+' '+(delta>0?'+':'')+fmt(delta)+' mm':'Medidas distintas'):equal?'3 medidas iguales':reason?reason:i===-1?'Cruce histórico':src.includes('p945x')?'Referencia MANN':'Datos incompletos'}{diff&&reason&&<small style={{display:'block'}}>{reason}</small>}</td><td><Link url={url}>Ver</Link>{url!==src&&<Link url={src}>Cruce</Link>}</td></tr>{open&&<tr className="expanded"><td colSpan={oil?7:8}><Comparison r={r} x={x} score={score}/></td></tr>}</React.Fragment>})}</tbody></table></div>}
+return <React.Fragment key={title(x)}><tr><td>{brand}</td><td><button className="ref" onClick={()=>go(x)}>{code}</button></td><td><button className={'rating '+tono(score.percent)} aria-expanded={open} aria-label={score.percent==null?'Sin datos suficientes, ver detalle':score.percent+' % compatible, ver detalle'} title="Ver detalle" onClick={()=>expand(open?null:x)}>{score.percent==null?'S/D':score.percent+' %'}</button></td>{specs.map(([k],j)=><td key={k}>{fmt(m[j])}</td>)}<td className={diff?'warn':equal?'ok':''}>{diff?(delta?h+' '+(delta>0?'+':'')+fmt(delta)+' mm':'Medidas distintas'):equal?'3 medidas iguales':reason?reason:i===-1?'Cruce histórico':src.includes('p945x')?'Referencia MANN':'Datos incompletos'}{diff&&reason&&<small style={{display:'block'}}>{reason}</small>}</td><td><Link url={url}>Ver</Link>{url!==src&&<Link url={src}>Cruce</Link>}</td></tr>{open&&<tr className="expanded"><td colSpan={oil?7:8}><Comparison r={r} x={x} score={score}/></td></tr>}</React.Fragment>})}</tbody></table></div>}
 {!rows.length&&<p>Sin equivalencias cargadas para esta selección. {!!active.length&&!!choices.length&&<button className="ref" onClick={reset}>Ver todas las marcas</button>}</p>}
 {!!missing.length&&<p className="missing">Sin confirmar · Buscar en la web {missing.map(a=><Link key={a} url={'https://www.google.com/search?q='+encodeURIComponent('"'+c+'" filtro equivalencia '+a)}>{a}</Link>)}</p>}
 <p className="note">{r[0]==='John Deere'?'Las aplicaciones del filtro original no se trasladan automáticamente a otras marcas. ':cross.has(r)?'OE indica un código de equipo original. Un cruce indirecto requiere verificar la aplicación y las medidas. ':assemblies.has(r)||imported.has(r)||(fleetIndex.has(r)||market.has(r))&&!choices.length?null:['AF26085 es secundario y no reemplaza al AF26086.','Referencias de distribuidor.','MANN indica C 24 015/3 como sucesor de C 24 015/2.','AF26086 es primario y no reemplaza al AF26085.','Algunos cruces son indirectos por P 945 x.','Algunos cruces son indirectos por RE59754 o BL-2126. Verificá la rosca, la junta y la válvula bypass.'][i]||'Tabla histórica LANSS, revisión 01-10.'} Confirmá la compatibilidad con el fabricante antes de instalar.</p></>}
