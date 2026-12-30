@@ -1,0 +1,2 @@
+<!doctype html><meta charset=utf-8><title>Lectura</title><pre id=o>leyendo</pre><script>
+(async()=>{try{const r=await fetch('https://filtroni.com/products.json?limit=5&page=1');const j=await r.json();o.textContent='LISTO '+r.status+' '+j.products.length+' '+JSON.stringify(j.products[0]).slice(0,1500)}catch(e){o.textContent='LISTO error '+e}})()</script>
