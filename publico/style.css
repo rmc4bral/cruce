@@ -143,4 +143,4 @@ dialog .line{margin-top:14px;flex-wrap:wrap}
 .others{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin:4px 0 8px}
 .others span{font-size:13px;color:#526370}
 @media(max-width:760px){.photo .shot img{height:150px}}
-@media(max-width:560px){.brand.photo{width:25%;gap:4px;padding:0}.photo .shot img{height:104px}.photo .mark{height:22px}.photo small{font-size:10px;line-height:1.25}.photo+*{clear:both}.sheet:has(.photo) .data{min-height:210px}.sheet:has(.photo) .productName{width:70%}}
+@media(max-width:560px){.brand.photo{width:25%;gap:4px;padding:0}.photo .shot img{height:104px}.photo .mark{height:22px}.photo small{font-size:10px;line-height:1.25}.sheet:has(.photo) .data{min-height:235px}.sheet:has(.photo) .productName{width:70%}.sheet:has(.photo) .metrics{margin-right:29%}}
