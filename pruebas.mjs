@@ -105,3 +105,18 @@ assert(compare('RE504836','W1023').percent>75);assert(compare('T19044','WO-660')
 // Coherencia física de las medidas cargadas
 {let n=0;for(const r of db){const [h,e,i]=r[2]||[];if(e!=null&&i!=null&&i>e&&['Fleetguard','Filtroni','Donaldson'].includes(r[0]))assert.fail('Ø interior mayor que el exterior: '+r[0]+' '+r[1]+' '+r[2]);if(h||e)n++}console.log('Registros con medidas',n)}
 assert.equal(compare('C27-1340','AF27857').percent,99);assert.equal(compare('AGCO V836339371','FF4052A').percent>75,true)
+
+// Mejor equivalencia: nunca hay otra de la lista con más porcentaje.
+{
+ const {mejorEquivalencia,compatibility}=await import('./src/compatibility.js')
+ const {db,info}=await import('./fuentes/completo.js')
+ let n=0
+ const l=db.filter(r=>info(r).choices.length)
+ for(let i=0;i<l.length;i+=40){
+  const r=l[i],rows=info(r).choices,m=mejorEquivalencia(r,rows),max=Math.max(-1,...rows.map(x=>{const c=compatibility(r,x);return c.ref&&c.percent<=50&&!['MANN-FILTER','WEGA','Donaldson','Fleetguard','Filtroni','LANSS'].includes(x[0])?-1:c.percent??-1}))
+  if((m?.percent??-1)!==max)throw Error('Mejor equivalencia incorrecta: '+r[0]+' '+r[1])
+  if(!m)throw Error('Sin equivalencia destacada: '+r[0]+' '+r[1])
+  n++
+ }
+ console.log('Mejor equivalencia verificada en',n,'filtros')
+}

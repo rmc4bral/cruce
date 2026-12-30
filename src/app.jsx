@@ -2,7 +2,7 @@ import React,{useState as state} from 'react'
 import {createRoot} from 'react-dom/client'
 import {cercano,comparar,medidas} from '../motor.mjs'
 import {propias} from '../fuentes/fotos.js'
-import {compatibility,tono} from './compatibility.js'
+import {compatibility,mejorEquivalencia,tono} from './compatibility.js'
 import {machineFor,modelKey,fitments,suggestions,attributes,archived,imported,fleetIndex,market,cross,details,assemblies,db,brands,info,matches,source,original,fuel,clean,historical} from '../fuentes/completo.js'
 const fmt=n=>n==null?'—':n.toLocaleString('es-AR'), title=r=>r[0]+' '+r[1]
 const read=k=>{try{return JSON.parse(localStorage[k]||'[]')}catch{return []}}
@@ -13,12 +13,13 @@ return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="curre
 const marks={LANSS:'lanss.png','MANN-FILTER':'mann.svg',WEGA:'wega.png',AGCO:'agco.png',DONALDSON:'donaldson.png',FILTRONI:'filtroni.png',FLEETGUARD:'fleetguard.png',CUMMINS:'cummins.svg','JOHN DEERE':'deere.svg'}
 // Busca la foto propia y, si el fabricante no la publica, la de un equivalente.
 const encontradas=new Map()
-function buscarFoto(r){
- if(!encontradas.has(r)){
+function buscarFoto(r,evitar){
+ const clave=title(r)+'|'+(evitar?title(evitar):'')
+ if(!encontradas.has(clave)){
   const m=x=>medidas(attributes.get(x),x[2])
-  const parecidos=info(r).choices.filter(x=>propias(x).length&&comparar(m(r),m(x)).nivel>0).sort((a,b)=>(a[0]!=='MANN-FILTER')-(b[0]!=='MANN-FILTER')).slice(0,6)
+  const parecidos=info(r).choices.filter(x=>x!==evitar&&propias(x).length&&comparar(m(r),m(x)).nivel>0).sort((a,b)=>(a[0]!=='MANN-FILTER')-(b[0]!=='MANN-FILTER')).slice(0,6)
   const opciones=[r,...parecidos].flatMap(x=>propias(x).map(src=>({src,de:x})))
-  encontradas.set(r,(async()=>{
+  encontradas.set(clave,(async()=>{
    for(const o of opciones){
     if(await new Promise(ok=>{const i=new Image();i.referrerPolicy='no-referrer';i.onload=()=>ok(i.naturalWidth>40);i.onerror=()=>ok(false);i.src=o.src}))return o
    }
@@ -32,23 +33,25 @@ function buscarFoto(r){
    return null
   })())
  }
- return encontradas.get(r)
+ return encontradas.get(clave)
 }
-// Dos columnas fijas: la foto y el logo. El lugar de la foto existe siempre, cargue o no.
-function Brand({r}){
+// Columna de tamaño fijo: encabezado, foto, texto y logo. Cada lugar existe siempre, cargue o no.
+// Con «mejor» muestra el equivalente recomendado; «evitar» impide repetir la foto del filtro buscado.
+function Brand({r,mejor,evitar,go}){
  const brand=r[0],logo=marks[brand.toUpperCase()]
  const [foto,poner]=state(undefined),dialogo=React.useRef(null)
- React.useEffect(()=>{let vivo=true;poner(undefined);buscarFoto(r).then(f=>vivo&&poner(f));return ()=>{vivo=false}},[r])
- const pie=foto&&(foto.de!==r?'Foto del equivalente '+title(foto.de):'Foto de '+brand)
- return <><div className="photo">
- <div className="shot">{foto&&<button type="button" title="Ampliar foto" aria-label={'Ampliar foto de '+title(foto.de)} onClick={()=>dialogo.current.showModal()}><img referrerPolicy="no-referrer" alt={title(foto.de)} src={foto.src}/></button>}</div>
- <small>{foto?foto.de!==r&&pie:foto===null&&'Sin foto publicada'}</small>
+ React.useEffect(()=>{let vivo=true;poner(undefined);buscarFoto(r,evitar).then(f=>vivo&&poner(f));return ()=>{vivo=false}},[r,evitar])
+ const ajena=foto&&foto.de!==r,pie=foto&&(ajena?'Foto del equivalente '+title(foto.de):'Foto de '+brand)
+ return <div className={'brand'+(mejor?' best':'')}>
+ <div className="head">{mejor&&<><b>{mejor.percent==null?mejor.indirecto?'Cruce indirecto':'Cruce publicado':mejor.percent>50?'Mejor equivalencia':'Más cercana'}</b><span className={'rating '+tono(mejor.percent)}>{mejor.percent==null?'S/D':mejor.percent+' %'}</span></>}</div>
+ <div className="shot">{foto?<button type="button" title="Ampliar foto" aria-label={'Ampliar foto de '+title(foto.de)} onClick={()=>dialogo.current.showModal()}><img referrerPolicy="no-referrer" alt={title(foto.de)} src={foto.src}/></button>:foto===null&&<small>Sin foto publicada</small>}</div>
+ <div className="caption">{mejor?<><button type="button" className="ref" title={'Ver '+title(r)} onClick={()=>go(r)}>{r[1]}</button>{ajena&&<small className="one" title={pie}>Foto de {foto.de[1]}</small>}</>:ajena&&<small>{pie}</small>}</div>
+ <div className="mark">{logo?<img alt={'Logo de '+brand} src={'brands/'+logo}/>:<span>{brand}</span>}</div>
  {foto&&<dialog ref={dialogo} onClick={e=>e.target===e.currentTarget&&e.currentTarget.close()}><div>
  <img referrerPolicy="no-referrer" loading="lazy" alt={title(foto.de)} src={foto.src}/>
  <div className="line"><Link url={foto.de[3]}>{pie}</Link><button type="button" className="ref" onClick={()=>dialogo.current.close()}>Cerrar</button></div>
  </div></dialog>}
  </div>
- <div className="brand">{logo?<img alt={'Logo de '+brand} src={'brands/'+logo}/>:<span aria-hidden="true">{brand.split(/[ -]/).map(x=>x[0]).join('').slice(0,3)}</span>}</div></>
 }
 function Link({url,children}){return <a href={url} target="_blank" rel="noreferrer">{children}<Icon name="link"/></a>}
 function Results({rows,go}){
@@ -151,6 +154,7 @@ if(cross.has(r)){
  const priority=x=>{const n=brands.indexOf(x[0]);return n===-1?99:n}
  rows.sort((a,b)=>priority(a)-priority(b))
 }
+const best=React.useMemo(()=>mejorEquivalencia(r,rows),[r,active])
 let specs=[[h,d[0]],['Ø exterior',d[1]],...oil?[]:[['Ø interior',d[2]]]]
 return <>
 <section className="sheet"><div className="data">
@@ -165,7 +169,7 @@ return <>
 {r[0]==='MANN-FILTER'&&c==='WK 8102'&&<p>Aplicaciones John Deere en las series 5000, 5015, 5020, 6000, 6010, 6020, 7000 y 7020 Small Frame. Verificá modelo, motor y chasis.</p>}
 {market.has(r)&&!details.has(r)&&!d.length&&<p>Referencia indexada. Consultá las medidas en la ficha del fabricante.</p>}
 {r===fuel[0]&&<details><summary>Aplicaciones y referencias originales</summary><p>Citroën BX, JCB 900, Massey Ferguson 280, 390, 600, 8100 y 8200, New Holland 7000. Verificá la variante de motor.</p><Results rows={original} go={go}/></details>}
-</div><Brand r={r}/></section>
+</div><Brand r={r}/>{best?<Brand r={best.x} mejor={best} evitar={r} go={go}/>:<div className="brand best none"><small>Sin equivalencias cargadas</small></div>}</section>
 <Equipment r={r} go={go} selected={selected}/>
 <SetPanel r={r} go={go} selected={selected}/>
 <div className="line tablehead"><h3>Equivalencias <em>{rows.length}</em></h3><span>Medidas en mm</span></div>

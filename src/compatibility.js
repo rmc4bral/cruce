@@ -1,4 +1,5 @@
 import {attributes,details,info,assemblies,archived,cross} from '../fuentes/completo.js'
+import {propias} from '../fuentes/fotos.js'
 import {cercano,tolera,rosca,comparar,medidas,juntaPosible,REVISAR} from '../motor.mjs'
 
 // Hosts de los fabricantes: sirven para avisar cuándo un dato viene de terceros.
@@ -107,6 +108,20 @@ export function compatibility(a,b){
   else if(comparar(mx,my).nivel===REVISAR)percent=Math.min(percent,50)
  }
  return {ref,checks,sameKind,percent,same,different,comparable,total:puntua.length,historical:archived.has(a)||archived.has(b),unverified:!official(a)||!official(b)}
+}
+
+// El de mayor porcentaje. Si empatan: medidas propias, más datos coincidentes, foto publicada y orden de marcas.
+// Si ninguno tiene porcentaje, el cruce publicado con menos dudas, que se muestra como S/D.
+// Un original comparado con medidas prestadas y 50 % o menos no se recomienda: esa diferencia es de otro filtro.
+export function mejorEquivalencia(r,rows){
+ const lista=rows.map((x,orden)=>{
+  const c=compatibility(r,x),marca=REEMPLAZOS.includes(x[0])
+  return {x,percent:c.ref&&!marca&&c.percent<=50?null:c.percent,propio:!c.ref,same:c.same,different:c.different,marca,foto:propias(x).length>0,orden,
+   indirecto:/^Indirecto/.test(cross.get(r)?.get(x)?.caption||'')}
+ })
+ const medidos=lista.filter(m=>m.percent!=null)
+ if(medidos.length)return medidos.sort((a,b)=>b.percent-a.percent||b.propio-a.propio||b.same-a.same||b.foto-a.foto||a.orden-b.orden)[0]
+ return lista.sort((a,b)=>a.different-b.different||a.indirecto-b.indirecto||b.same-a.same||b.marca-a.marca||b.foto-a.foto||a.orden-b.orden)[0]||null
 }
 
 export const tono=p=>p==null?'':p<25?'rojo':p<=50?'naranja':p<=75?'amarillo':'verde'

@@ -33,7 +33,7 @@ label span{display:grid;place-items:center;width:16px;height:16px;background:whi
 label svg{width:14px;height:14px}
 input:checked+span{background:var(--ink);border-color:var(--ink);color:white}
 input:focus-visible+span{outline:2px solid var(--red)}
-.sheet{background:white;display:grid;grid-template-columns:minmax(0,1fr) 220px 218px;min-height:300px;border:1px solid var(--rule)}
+.sheet{background:white;display:grid;grid-template-columns:minmax(0,1fr) 218px 218px;min-height:302px;border:1px solid var(--rule)}
 .data{padding:23px 30px;min-width:0}
 .tag{border-left:4px solid var(--red);padding-left:9px;color:var(--ink)}
 a,.ref{display:inline-flex;color:#13567b;text-decoration:underline;text-underline-offset:3px;font-size:14px;font-weight:600;gap:3px}
@@ -75,15 +75,12 @@ h2{font-size:34px}h3{font-size:24px}.tablehead span{font-size:10px}td,th{padding
 
 @font-face{font-family:Barlow;src:url(barlow-condensed-latin-400-normal.woff2);font-weight:400}
 h2{font-weight:400}h2 b{font-weight:700}
-.brand{display:grid;place-items:center;padding:25px;border-left:1px solid var(--rule)}
-.brand img{display:block;width:100%;height:105px;max-width:190px;object-fit:contain}
-.brand span{color:#536674;font:700 48px Barlow}
 .start{border-top:2px solid var(--ink)}
 .start .choices{gap:12px}
 .start button{border:1px solid var(--rule);padding:20px 15px}
 .choices b{font-size:inherit}
-@media(max-width:760px){.brand{padding:15px}.brand img{height:80px}.specs div{min-width:0}.choices{grid-template-columns:1fr}}
-@media(max-width:560px){.sheet{display:block;position:relative}.data{padding:17px 14px}.data .line{display:block}.data .line a{position:absolute;bottom:12px;right:14px}.data{padding-bottom:42px}.brand{position:absolute;top:13px;right:12px;width:23%;padding:0;border:0}.brand img{height:52px}.brand span{font-size:25px}h2{font-size:30px;max-width:76%;line-height:1.1}.tag{font-size:10px}.specs div+div{padding-left:6px}.data p{font-size:13px}}
+@media(max-width:760px){.specs div{min-width:0}.choices{grid-template-columns:1fr}}
+@media(max-width:560px){.sheet{display:grid}.data{padding:17px 14px}.data .line{display:block}.data .line a{position:absolute;bottom:12px;right:14px}.data{padding-bottom:42px}h2{font-size:30px;max-width:76%;line-height:1.1}.tag{font-size:10px}.specs div+div{padding-left:6px}.data p{font-size:13px}}
 .productName{display:flex;align-items:center;gap:8px;margin:10px 0 16px}
 .productName h2{margin:0;max-width:calc(100% - 40px)}
 .copy{padding:7px;color:#315269;flex-shrink:0}
@@ -127,20 +124,30 @@ h2{font-weight:400}h2 b{font-weight:700}
 .fit .back{display:block;margin-top:12px}
 .start button.exampleModel{padding:9px 0;border:0}
 @media(max-width:540px){.modelGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.machineRow button{gap:3px}.machineRow b{width:100%}}
-/* La foto ocupa siempre el mismo lugar: la ficha no cambia de tamaño al cargarla. */
-.photo{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:18px 16px;min-width:0}
-.photo .shot{height:180px}
-.photo .shot button{display:block;width:100%;height:100%;cursor:zoom-in}
-.photo img{display:block;width:100%;height:100%;object-fit:contain}
-.photo small{height:36px;font-size:13px;line-height:18px;color:#526370;text-align:center;overflow:hidden;overflow-wrap:anywhere}
+/* Filtro buscado y mejor equivalencia: dos columnas iguales de lugares fijos. La ficha no cambia al cargar las fotos. */
+.brand{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:14px 16px;min-width:0;border-left:1px solid var(--rule);text-align:center}
+.brand .head{display:flex;justify-content:center;align-items:baseline;gap:6px;height:22px;font-size:14px;line-height:22px;color:var(--ink);white-space:nowrap}
+.brand .head .rating{font-size:15px;font-weight:700}
+.brand .shot{flex:none;height:144px;display:grid;place-items:center}
+.brand .shot button{display:block;width:100%;height:144px;cursor:zoom-in}
+.brand img{display:block;width:100%;height:100%;object-fit:contain}
+.brand .caption{height:36px;line-height:18px;overflow:hidden}
+.brand .caption .ref{display:block;width:100%;line-height:18px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brand small{display:block;font-size:13px;line-height:18px;color:#526370;overflow-wrap:anywhere}
+.brand .one{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brand .mark{height:44px;display:grid;place-items:center}
+.brand .mark img{height:44px;max-width:120px}
+.brand .mark span{color:#536674;font:700 20px/22px Barlow;max-height:44px;overflow:hidden}
+.brand .head .rating:not(.verde,.amarillo,.naranja,.rojo){color:#526370}
+.brand .caption .ref{font-size:16px}
 dialog{border:0;padding:0;background:white;color:var(--ink);max-width:min(620px,calc(100vw - 32px));width:100%}
 dialog::backdrop{background:#101f2bcc}
 dialog>div{padding:20px}
-.photo dialog img{height:min(62vh,560px)}
+.brand dialog img{height:min(62vh,560px)}
 dialog .line{margin-top:14px;flex-wrap:wrap}
 .others{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin:4px 0 8px}
 .others span{font-size:13px;color:#526370}
-@media(max-width:1000px){.sheet{grid-template-columns:minmax(0,1fr) 190px 150px}.brand{padding:18px}}
-@media(max-width:760px){.sheet{grid-template-columns:minmax(0,1fr) 160px 120px}.photo{padding:14px 8px}.photo .shot{height:150px}.photo small{height:54px}}
-/* Celular: datos arriba; foto y logo abajo, en una franja de alto fijo. */
-@media(max-width:560px){.sheet{display:grid;grid-template-columns:3fr 2fr;grid-template-rows:auto 196px}.data{grid-column:1/-1;position:relative}.photo{padding:10px 12px;border-top:1px solid var(--rule)}.photo .shot{height:128px}.photo small{height:36px}.brand{position:static;width:auto;padding:16px;border-top:1px solid var(--rule);border-left:1px solid var(--rule)}.brand img{height:64px}.productName{width:100%}.productName h2{max-width:calc(100% - 40px)}}
+@media(max-width:1000px){.sheet{grid-template-columns:minmax(0,1fr) 178px 178px}.brand{padding:14px 10px}.brand .head{gap:5px;font-size:13px}.brand .head .rating{font-size:14px}}
+@media(max-width:760px){.sheet{grid-template-columns:minmax(0,1fr) 150px 150px}.brand{padding:12px 8px}.brand .head{flex-direction:column;align-items:center;gap:0;height:36px;line-height:18px}.brand .caption{height:54px}.brand small{font-size:12px}}
+/* Celular: datos arriba; el filtro buscado y su mejor equivalencia abajo, en una franja de alto fijo. */
+@media(max-width:560px){.sheet{grid-template-columns:1fr 1fr;grid-template-rows:auto 328px}.data{grid-column:1/-1;position:relative}.brand{border-top:1px solid var(--rule)}.brand:not(.best){border-left:0}.productName{width:100%}.productName h2{max-width:calc(100% - 40px)}}
