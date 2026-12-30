@@ -1,6 +1,6 @@
 # Cruce
 
-Buscador de filtros y equivalencias. Se busca por código, código de barras, máquina John Deere o medidas, y muestra los reemplazos en MANN-FILTER, WEGA, Fleetguard, Donaldson, Filtroni y LANSS.
+Buscador de filtros y equivalencias. Se busca por código, marca, código de barras o modelo John Deere, y muestra los reemplazos en MANN-FILTER, WEGA, Fleetguard, Donaldson, Filtroni y LANSS.
 
 ## Publicar
 
@@ -12,8 +12,8 @@ Requiere Node.js 22 o posterior.
 
 ```
 npm ci
-npm run build                    # compila fuentes/ y src/ en docs/
-npm test                         # controla los datos y recorre la app
+npm run build                    # compila fuentes/, src/ y publico/ en docs/
+npm test                         # controla los datos y las equivalencias
 node construir.mjs --archivo     # además genera Cruce.html, un solo archivo sin internet
 ```
 
@@ -23,17 +23,16 @@ No editar `docs/` a mano: se regenera en cada compilación.
 | --- | --- |
 | `fuentes/` | Datos de los catálogos y su integración |
 | `motor.mjs` | Reglas para comparar medidas, roscas y juntas |
-| `construir.mjs` | Arma las equivalencias y los archivos livianos |
+| `construir.mjs` | Calcula las equivalencias indirectas y compila la web |
 | `src/` | Interfaz (React) |
-| `publico/` | Logos, tipografías e ícono |
+| `publico/` | Página, estilos, logos y tipografías |
 
 ## Cómo se decide una equivalencia
 
 1. **Publicada**: un catálogo la declara.
-2. **Por código en común**: dos filtros reemplazan al mismo código original o figuran cruzados con un mismo filtro. Se descarta si las medidas se contradicen, si el tipo es distinto o si solo la respalda una tabla antigua.
-3. **Solo por medidas**: coincide en tamaño, rosca y junta, pero ningún catálogo la cruza. Se muestra aparte.
+2. **Indirecta**: dos filtros comparten un código o figuran cruzados con un mismo filtro. Se rotula «Indirecto por» y se descarta si las medidas se contradicen, si el tipo es distinto o si solo la respalda una tabla antigua.
 
-Tolerancia para considerar iguales dos medidas: 3 mm o 2 %, por el redondeo entre catálogos. En filtros roscados se admite más diferencia de alto. Una rosca, junta o etapa distinta siempre pasa a «revisar».
+Dos medidas se toman como iguales con hasta 3 mm o 2 % de diferencia, por el redondeo entre catálogos.
 
 ## Aviso
 

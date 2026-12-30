@@ -1,67 +1,75 @@
-// Controla los datos compilados y recorre la app en un navegador simulado.
-import fs from 'node:fs'
+import {db,matches,info,market,details,assemblies} from './fuentes/completo.js'
 import assert from 'node:assert/strict'
-import { JSDOM, VirtualConsole } from 'jsdom'
-import { rosca, comparar, medidas } from './motor.mjs'
-
-// Motor
-for (const v of ['1 1/2"x 16UNF-2B', '1.00 1/2-16 UNF 2B', '1 ½″-16 UN', '1 1/2-16 UN']) assert.equal(rosca(v), '1.5-16', v)
-assert.equal(rosca('2.25-12 UNF 2B'), rosca('2 1/4-12 UN-2B')); assert.equal(rosca('M20x1,5-6H'), 'M20x1.5'); assert.equal(rosca('12'), null)
-const m = (h, d, r) => medidas({ Rosca: r }, [h, d])
-assert.equal(comparar(m(150, 94, '1-16 UN'), m(151, 93, '1x16')).nivel, 3)
-assert.equal(comparar(m(150, 94, '1-16 UN'), m(140, 94, '1-16')).nivel, 2)
-assert.equal(comparar(m(150, 94, '1-16 UN'), m(150, 94, '1-12')).nivel, 0)
-assert.equal(comparar(m(150, 94), m(150, 120)).nivel, 0)
-
-// Datos
-const leer = f => JSON.parse(fs.readFileSync('docs/datos/' + f))
-const I = leer('indice.json'), N = I.c.length
-const fichas = Array.from({ length: Math.ceil(N / I.porFichero) }, (_, i) => leer(`f/${i}.json`)).flat()
-assert.equal(fichas.length, N); assert(N > 45000)
-const claves = new Set(I.c.map((c, i) => I.b[i] + '|' + c)); assert.equal(claves.size, N, 'códigos repetidos')
-const id = (b, c) => { const i = I.c.findIndex((x, i) => x === c && I.marcas[I.b[i]] === b); assert(i >= 0, b + ' ' + c); return i }
-const nom = i => I.marcas[I.b[i]] + ' ' + I.c[i]
-fichas.forEach((f, i) => {
-  const vistos = new Set([i])
-  for (const e of f.e || []) {
-    assert(e[0] < N && !vistos.has(e[0]), 'repetido en ' + nom(i)); vistos.add(e[0])
-    if (e.length > 2) { assert(I.b[e[0]] < I.reemplazo); if (e[1] === 1) assert(e[2] > 0, nom(i)); if (e[1] === 0) assert(/^https:/.test(f.l[e[4]]), nom(i)) }
-  }
-  if (I.b[i] < I.reemplazo) for (const e of f.e || []) if (e[1] === 1) assert.notEqual(I.b[e[0]], I.b[i])
-  if (f.b != null) assert(f.e.some(e => e[0] === f.b))
-})
-// Un cruce vale en los dos sentidos.
-let sinVuelta = 0; fichas.forEach((f, i) => { for (const e of f.e || []) if (e[1] === 0 && !fichas[e[0]].e?.some(x => x[0] === i)) sinVuelta++ }); assert.equal(sinVuelta, 0)
-const cruza = (a, b) => assert(fichas[id(...a)].e.some(e => e[0] === id(...b)), a + ' con ' + b)
-cruza(['John Deere', 'RE504836'], ['MANN-FILTER', 'W 1023']); cruza(['John Deere', 'RE504836'], ['WEGA', 'WO-761']); cruza(['John Deere', 'RE504836'], ['Fleetguard', 'LF16243'])
-cruza(['John Deere', 'RE62419'], ['Fleetguard', 'FS19839']); cruza(['Fleetguard', 'LF3000'], ['Donaldson', 'P553000'])
-assert(!fichas[id('Fleetguard', 'LF9009')].e.some(e => nom(e[0]) === 'Donaldson P553000'))
-const dosAire = fichas[id('Fleetguard', 'AF26086')].e.map(e => nom(e[0])); assert(!dosAire.includes('Filtroni XA96085'), 'primario y secundario no se cruzan')
-
-// Interfaz
-const errores = []
-const consola = new VirtualConsole(); consola.on('jsdomError', e => errores.push(e.message)); consola.on('error', e => errores.push(String(e)))
-const dom = new JSDOM(fs.readFileSync('docs/index.html', 'utf8').replace(/<script.*<\/script>/, ''), { url: 'http://localhost/', runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: consola })
-const w = dom.window
-w.matchMedia = () => ({ matches: false }); w.scrollTo = () => {}; w.fetch = async u => { const p = 'docs/' + String(u).split('?')[0]; return { ok: fs.existsSync(p), json: async () => JSON.parse(fs.readFileSync(p)) } }
-w.eval(fs.readFileSync('docs/app.js', 'utf8'))
-const $ = s => w.document.querySelector(s), $$ = s => [...w.document.querySelectorAll(s)]
-const hasta = async (f, q) => { for (let i = 0; i < 200; i++) { if (f()) return; await new Promise(r => setTimeout(r, 15)) } assert.fail('No apareció: ' + q + ' | ' + $('main')?.textContent.slice(0, 200)) }
-const escribir = (el, v) => { Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype, 'value').set.call(el, v); el.dispatchEvent(new w.Event('input', { bubbles: true })) }
-const enviar = async (q, espera) => { const c = $('.buscador input'); escribir(c, q); await new Promise(r => setTimeout(r, 30)); $('.buscador').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await hasta(() => espera(decodeURIComponent(w.location.hash)), q + ' -> ' + w.location.hash) }
-await hasta(() => $('.muestra svg'), 'portada')
-for (const [q, r] of [['re62419', '#/filtro/John Deere/RE62419'], ['Mann wk8102', '#/filtro/MANN-FILTER/WK 8102'], ['WK 810/2', '#/filtro/MANN-FILTER/WK 8102'], ['filtro de aceite lf 3000', '#/filtro/Fleetguard/LF3000'], ['fletguard lf-3000', '#/filtro/Fleetguard/LF3000'], ['4011558954406', '#/filtro/MANN-FILTER/WK 8102'], ['tractor John Deere 5090 E', '#/maquina/5090E'], ['jd re504836', '#/filtro/John Deere/RE504836'], ['wega', '#/catalogo/WEGA'], ['W95', '#/buscar/W95'], ['zzzz999', '#/buscar/zzzz999']])
-  await enviar(q, h => h === r)
-await hasta(() => /No encontramos/.test($('h1').textContent), 'sin resultados')
-await enviar('RE504836', h => h.includes('RE504836')); await hasta(() => $$('.fila').length >= 6, 'equivalencias')
-assert(/WO-761/.test($('.g3').textContent)); assert($('.silueta .linea'))
-$$('.fila')[1].click(); await hasta(() => $('.detalle table'), 'comparación')
-assert(/Rosca/.test($('.detalle table').textContent)); assert($('.silueta .otro'), 'reemplazo superpuesto')
-w.location.hash = '#/maquina/5090E'; await hasta(() => $('.juego li'), 'máquina')
-w.location.hash = '#/medidas/151_94_0_0_0'; await hasta(() => $$('.resultados li').length > 3, 'medidas'); assert(/WO-761|W 1022/.test($('.resultados').textContent))
-w.location.hash = '#/catalogo/Donaldson'; await hasta(() => $$('.resultados li').length === 60, 'catálogo')
-w.location.hash = '#/maquinas'; await hasta(() => $('.modelos a'), 'máquinas')
-w.location.hash = '#/'; await hasta(() => /RE504836/.test($('.atajos')?.textContent || ''), 'historial')
-assert.deepEqual(errores, [])
-console.log('Todo en orden:', N, 'referencias controladas y', 18, 'recorridos de la app')
-process.exit(0)
+let bad=[]
+for(let r of db){let result=matches(r[0]+' '+r[1]);if(!result.includes(r)||result.length!==1)bad.push([r[0],r[1],result.length]);info(r)}
+assert.deepEqual(bad.slice(0,5),[])
+console.log('total',db.length,'WK',db.filter(x=>x[0]==='MANN-FILTER'&&x[1].startsWith('WK')).length,'bad',bad.length,bad.slice(0,10))
+let wk=matches('Mann WK8102')[0]
+for(let q of ['WK 8102','WK-8102','MANN-FILTER WK 8102','wk8102','mann wk8102','WK810/2','4011558954406'])assert.deepEqual(matches(q),[wk])
+for(let q of ['RE62419','FCD0188','BR1087P','P551424','FS19839'])assert(info(matches(q)[0]).choices.includes(wk))
+for(let q of ['P945/X','AF26086','AT171853','bl-2126','W925'])assert.equal(matches(q).length,1,q)
+const fleet=db.filter(r=>r[0]==='Fleetguard')
+console.log('Fleetguard',fleet.length)
+for(let c of ['LF3000','AH19037','FF5052','FS1280']){
+ let r=matches(c)[0]
+ assert(r[2][0]&&details.has(r))
+ for(let brand of ['','FEETGUARD','Fleetguard','FLEET GUARD','FLETGUARD','fleetgard'])for(let sep of ['',' ','-'])assert.deepEqual(matches(brand+' '+c.slice(0,2)+sep+c.slice(2)),[r])
+ const choices=info(r).choices
+ assert(choices.some(x=>x[0]==='MANN-FILTER'))
+ for(let x of choices)assert(info(x).choices.includes(r))
+ console.log(c,choices.map(x=>x[1]))
+}
+import {compatibility} from './src/compatibility.js'
+const byCode=q=>matches(q)[0]
+const compare=(a,b)=>compatibility(byCode(a),byCode(b))
+const air=compare('AF26086','XA96086')
+assert(air.same>=4)
+assert(air.percent>=50)
+assert.equal(compare('W925','BL2126').percent,null)
+assert(compare('W925','WO-712').different>=2)
+assert(compare('WK8102','FCD-0188').same>=2)
+const pairs=new Set(),scored=new Set()
+for(const r of db)for(const x of info(r).choices){
+ const key=[r,x].map(z=>z.slice(0,2).join(' ')).sort().join('|')
+ pairs.add(key)
+ const s=compatibility(r,x)
+ if(s.percent==null)continue
+ scored.add(key)
+ assert(s.comparable>=2&&!s.historical&&!s.unverified)
+ assert(s.percent>=0&&s.percent<=100)
+ assert.equal(s.percent,compatibility(x,r).percent)
+ assert.equal(s.percent,Math.floor(100*s.same/s.total))
+}
+console.log(pairs.size,'pares,',scored.size,'con porcentaje')
+import {fitments,machines,machineFor,suggestions} from './fuentes/completo.js'
+const re=byCode('RE60021')
+assert.equal(info(re).kind,'combustible')
+for(const q of ['5082E','5090E','tractor John Deere 5090 E','JD 5082-E','Modelo 5090E']){
+ const machine=machineFor(q)
+ assert(machine&&machine.rows.includes(re),q)
+ assert(matches(q).includes(re))
+ assert(fitments.get(re).get(machine).endsWith('/p/RE60021'))
+}
+assert.equal(machineFor('5090E').model,'5090E')
+assert.notEqual(machineFor('5090E'),machineFor('5090EH'))
+assert.equal(suggestions('5090E')[0].model,'5090E')
+assert.equal(machineFor('5090EXXXX'),undefined)
+assert(!fitments.has(byCode('MANN WK8118')))
+let applications=0
+for(const [row,models] of fitments){
+ assert.equal(row[0],'John Deere')
+ for(const [m,url] of models){
+  assert(m.rows.includes(row))
+  assert.equal(machineFor('Modelo '+m.model),m)
+  assert(/^https:\/\/(shop|www)\.deere\.com/.test(url))
+  applications++
+ }
+}
+console.log({modelos:machines.size,filtros:fitments.size,aplicaciones:applications})
+// Reemplazos indirectos y tolerancia
+const opciones=q=>info(byCode(q)).choices.map(x=>x[1])
+for(const [a,...bs] of [['RE504836','W 1023','WO-761','LF16243','P550779'],['RE62419','WK 8102','FS19839']])for(const b of bs)assert(opciones(a).map(x=>x.replace(/\s/g,'')).includes(b.replace(/\s/g,'')),a+' '+b)
+assert(!opciones('LF9009').includes('P553000'))
+assert(!opciones('AF26086').includes('XA96085'))
+assert.equal(compare('W1023','WO-761').checks.find(c=>c.k==='Altura').state,'same')
+console.log('Todo en orden')
