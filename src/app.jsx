@@ -131,7 +131,7 @@ function Comparison({r,x,score}){
  const format=(v,k)=>v==null?'—':String(v).replace(/(\d)\.(\d)/g,'$1,$2')+(/^(Altura|Largo|Ancho|Ø )/.test(k)&&!String(v).includes('mm')?' mm':'')
  return <div className="audit">
  <b>{same} de {comparable} datos comparables coinciden</b>
- <p>{historical?'Una ficha es de un catálogo anterior. ':unverified?'Hay medidas publicadas por distribuidores. ':''}{!score.sameKind?'Falta confirmar que sean del mismo tipo. ':comparable<2?'Se necesitan al menos dos datos comparables. ':''}Una rosca, junta o etapa distinta siempre deja el valor en rojo. El porcentaje no garantiza el reemplazo.</p>
+ <p>{score.ref&&title(r[0]===score.ref[0]?x:[r,x].find(v=>!['MANN-FILTER','WEGA','Donaldson','Fleetguard','Filtroni','LANSS'].includes(v[0])))+' no publica todas sus medidas: se usan las de '+title(score.ref)+', que también lo reemplaza. '}{historical?'Una ficha es de un catálogo anterior. ':unverified?'Hay medidas publicadas por distribuidores. ':''}{!score.sameKind?'Falta confirmar que sean del mismo tipo. ':comparable<2?'Se necesitan al menos dos datos comparables. ':''}Una rosca, junta o etapa distinta siempre deja el valor en rojo. El porcentaje no garantiza el reemplazo.</p>
  <table><thead><tr><th>Criterio</th><th>{title(r)}</th><th>{title(x)}</th><th>Resultado</th></tr></thead>
  <tbody>{checks.map(({k,a,b,state})=><tr key={k}><td>{k}</td><td>{format(a,k)}</td><td>{format(b,k)}</td><td className={state==='different'?'warn':state==='same'?'ok':''}>{{different:'Difiere',same:'Coincide',missing:'Sin confirmar'}[state]}</td></tr>)}</tbody></table>
  <p>Verificá el modelo, motor y número de serie. <Link url={r[3]}>{title(r)}</Link> · <Link url={x[3]}>{title(x)}</Link></p>
@@ -163,7 +163,7 @@ return <>
 <Equipment r={r} go={go} selected={selected}/>
 <SetPanel r={r} go={go} selected={selected}/>
 <div className="line tablehead"><h3>Equivalencias <em>{rows.length}</em></h3><span>Medidas en mm</span></div>
-{!!rows.length&&<p className="method"><b>Compatible</b> indica cuánto coinciden las medidas que publican las dos marcas. Tocá el valor para ver el detalle. S/D: faltan medidas para comparar.</p>}
+{!!rows.length&&<p className="method"><b>Compatible</b> indica cuánto coinciden las medidas que publican las dos marcas. Si el original no las publica, se compara con otro de sus reemplazos. Tocá el valor para ver el detalle. S/D: faltan datos.</p>}
 {!!rows.length&&<div className="scroll"><table><thead><tr>{['Marca','Referencia','Compatible',h,'Ø exterior',...oil?[]:['Ø interior'],'Comparación','Fuente'].map(k=><th key={k}>{k}</th>)}</tr></thead>
 <tbody>{rows.map(x=>{
 let reason=cross.get(r)?.get(x)?.caption,[brand,code,m,url]=x,src=source(r,x,i),diff=m.some((v,j)=>v!=null&&d[j]!=null&&!cercano(v,d[j])),equal=!diff&&d.length===3&&m.length===3&&d.every((v,i)=>v!=null&&v===m[i]),delta=m[0]!=null&&d[0]!=null&&!cercano(m[0],d[0])?m[0]-d[0]:0

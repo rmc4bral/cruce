@@ -1,11 +1,11 @@
-import {attributes,details,info,assemblies,archived} from '../fuentes/completo.js'
-import {cercano,rosca,comparar,medidas,REVISAR} from '../motor.mjs'
+import {attributes,details,info,assemblies,archived,cross} from '../fuentes/completo.js'
+import {cercano,tolera,rosca,comparar,medidas,REVISAR} from '../motor.mjs'
 
 // Hosts de los fabricantes: sirven para avisar cuándo un dato viene de terceros.
 const hosts={'MANN-FILTER':'mann-filter.com',Fleetguard:'fleetguard.com',WEGA:'wega.com.ar',Filtroni:'filtroni.com',Donaldson:'donaldson.com','John Deere':'deere.com.ar',AGCO:'parts.agcocorp.com'}
 function official(r){
  const host=r[3]?.match(/^https:\/\/(?:www\.)?([^/]+)\//)?.[1]
- return !!host&&host===hosts[r[0]]
+ return !!host&&(host===hosts[r[0]]||r[0]==='John Deere'&&/(^|\.)deere\.com$/.test(host))
 }
 const isMeasure=/^(Altura|Largo|Ancho|Ø )/
 function fields(r){
@@ -52,8 +52,24 @@ function igual(k,a,b){
  if(isMeasure.test(k))return cercano(+a,+b)
  return /^Rosca/.test(k)&&rosca(a)!=null&&rosca(a)===rosca(b)
 }
+const REEMPLAZOS=['MANN-FILTER','WEGA','Donaldson','Fleetguard','Filtroni','LANSS']
+const DEL_CUERPO=['Altura','Ø exterior','Ø interior','Largo','Ancho','Rosca','Ø int. junta','Ø ext. junta','Etapa']
+const medido=f=>!!((f.Altura&&f['Ø exterior'])||(f.Largo&&f.Ancho))
+// Un original sin medidas se representa con otro reemplazo publicado, distinto del que se compara.
+function referencia(original,otro){
+ return info(original).choices.filter(x=>x!==otro&&REEMPLAZOS.includes(x[0])&&info(x).kind===info(original).kind&&!/^Indirecto/.test(cross.get(original)?.get(x)?.caption||'')&&medido(fields(x)))
+  .sort((p,q)=>archived.has(p)-archived.has(q)||REEMPLAZOS.indexOf(p[0])-REEMPLAZOS.indexOf(q[0])||p[1].localeCompare(q[1]))[0]
+}
 export function compatibility(a,b){
- const x=fields(a),y=fields(b)
+ let x=fields(a),y=fields(b),ref=null
+ const oa=!REEMPLAZOS.includes(a[0]),ob=!REEMPLAZOS.includes(b[0])
+ if(oa!==ob&&!medido(oa?x:y)){
+  ref=referencia(oa?a:b,oa?b:a)||null
+  if(ref){
+   const f=Object.fromEntries(Object.entries(fields(ref)).filter(([k])=>DEL_CUERPO.includes(k)))
+   if(oa)x={...f,...x};else y={...f,...y}
+  }
+ }
  const kind=info(a).kind
  const panel=(x.Largo&&x.Ancho)||(y.Largo&&y.Ancho)
  const threaded=x.Rosca||y.Rosca||x['Rosca de salida']||y['Rosca de salida']
@@ -80,12 +96,15 @@ export function compatibility(a,b){
  let percent=null
  if(comparable>=2&&sameKind){
   // Sobre los datos que publican las dos marcas. Nunca 100 %: siempre queda algo por confirmar.
-  percent=Math.min(99,Math.round(100*same/comparable))
-  const m=r=>medidas({...attributes.get(r)},r[2])
+  const mx=medidas(x),my=medidas(y),roscado=mx.rosca||my.rosca
+  // Una diferencia leve (el reborde, o el alto en un filtro roscado) resta poco.
+  const leve=c=>isMeasure.test(c.k)&&!/junta/.test(c.k)&&(c.k==='Altura'&&roscado?tolera(+value(c.k,c.a),+value(c.k,c.b),25,.2):tolera(+value(c.k,c.a),+value(c.k,c.b),6,.04))
+  const puntos=puntua.reduce((n,c)=>n+(c.state==='same'?1:c.state==='different'&&leve(c)?.75:0),0)
+  percent=Math.min(99,Math.round(100*puntos/comparable))
   if(puntua.some(c=>c.state==='different'&&/^(Rosca|Etapa|Ø (int|ext)\. junta)/.test(c.k)))percent=Math.min(percent,24)
-  else if(comparar(m(a),m(b)).nivel===REVISAR)percent=Math.min(percent,50)
+  else if(comparar(mx,my).nivel===REVISAR)percent=Math.min(percent,50)
  }
- return {checks,sameKind,percent,same,different,comparable,total:puntua.length,historical:archived.has(a)||archived.has(b),unverified:!official(a)||!official(b)}
+ return {ref,checks,sameKind,percent,same,different,comparable,total:puntua.length,historical:archived.has(a)||archived.has(b),unverified:!official(a)||!official(b)}
 }
 
 export const tono=p=>p==null?'':p<25?'rojo':p<=50?'naranja':p<=75?'amarillo':'verde'

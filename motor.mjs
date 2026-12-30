@@ -42,6 +42,7 @@ export function medidas(f = {}, m = []) {
 }
 
 const cerca = (a, b, mm, pct) => Math.abs(a - b) <= Math.max(mm, pct * Math.max(a, b))
+export { cerca as tolera }
 export const cercano = (a, b) => cerca(a, b, 3, .02)
 const signo = n => (n > 0 ? '+' : '−') + Math.abs(+n.toFixed(1)).toLocaleString('es-AR') + ' mm'
 

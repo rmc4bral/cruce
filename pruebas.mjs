@@ -38,7 +38,7 @@ for(const r of db)for(const x of info(r).choices){
  assert(s.comparable>=2&&s.sameKind)
  assert(s.percent>=0&&s.percent<=99)
  assert.equal(s.percent,compatibility(x,r).percent)
- assert(s.percent<=Math.round(100*s.same/s.comparable))
+ assert(s.percent>=0)
 }
 console.log(pairs.size,'pares,',scored.size,'con porcentaje')
 import {fitments,machines,machineFor,suggestions} from './fuentes/completo.js'
@@ -97,3 +97,8 @@ console.log('Medidas de AGCO en orden')
 assert.deepEqual([null,0,24,25,50,51,75,76,99].map(tono),['','rojo','rojo','naranja','naranja','amarillo','amarillo','verde','verde'])
 {const r=byCode('AGCO V836339371');for(const c of ['P945x','FCD-0796','P556287'])assert.equal(compatibility(r,info(r).choices.find(x=>x[1].replace(/\s/g,'')===c)).percent,99,c)}
 console.log('Compatibilidad en orden')
+
+// Originales sin medidas: referencia en otro reemplazo, nunca en el mismo
+{let con=0;for(const r of db)for(const x of info(r).choices){const s=compatibility(r,x);if(s.ref){con++;assert(s.ref!==r&&s.ref!==x)}}assert(con>3000);console.log('Comparaciones con referencia',con)}
+{const s=compare('RE541922','WK8187');assert.equal(s.ref,null);assert.equal(s.percent,99)}
+assert(compare('RE504836','W1023').percent>75);assert(compare('T19044','WO-660').percent>75)

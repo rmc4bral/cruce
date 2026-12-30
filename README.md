@@ -34,6 +34,12 @@ No editar `docs/` a mano: se regenera en cada compilación.
 
 Dos medidas se toman como iguales con hasta 3 mm o 2 % de diferencia, por el redondeo entre catálogos.
 
+## Columna Compatible
+
+`src/compatibility.js` compara las medidas que publican las dos marcas. Una diferencia leve resta poco; una rosca, junta o etapa distinta deja el valor en rojo. Si el original no publica medidas, se usa como referencia otro de sus reemplazos publicados, nunca el que se está comparando.
+
+Las medidas leídas en fichas oficiales se cargan en `fuentes/medidas-oficiales.json`.
+
 ## Conjuntos y fotos
 
 `fuentes/conjuntos.js` arma los pares primario y secundario a partir de fichas de MANN-FILTER, kits de Filtroni, los códigos terminados en S de WEGA y los modelos en común de John Deere, y los traslada a las marcas equivalentes.
